@@ -289,13 +289,38 @@ window.openGame=async function(id){
 async function v5CreateLobby(id){try{const rounds=id==='santa'?Math.max(1,players.length):Math.max(1,Math.min(100,Number($('v5Rounds')?.value)||1));const {data,error}=await db.rpc('v5_open_lobby',{p_game_id:id,p_rounds:rounds,p_room_code:ROOM});if(error)throw error;closeModal();await v5Refresh();render();toast('Lobby aperta: i giocatori possono aderire');}catch(e){toast('Impossibile aprire la lobby: '+(e.message||e));}}
 async function v5JoinOpenLobby(gameId){try{await v5Refresh();if(!v5Lobby||v5Lobby.status!=='open'||v5Lobby.game_id!==gameId){toast('Non c’è una lobby aperta per questo gioco');return;}const {error}=await db.rpc('v5_join_lobby',{p_lobby_id:v5Lobby.id});if(error)throw error;await v5Refresh();render();toast('Hai aderito alla lobby!');}catch(e){toast('Adesione non riuscita: '+(e.message||e));}}
 async function v5LeaveLobby(){if(!v5Lobby)return;try{const {error}=await db.rpc('v5_leave_lobby',{p_lobby_id:v5Lobby.id});if(error)throw error;await v5Refresh();render();}catch(e){toast(e.message||String(e));}}
-async function v5CloseLobby(){if(!isMaster||!v5Lobby)return;if(v5Lobby.game_id==='santa'&&!confirm(`Confermi che tutti i ${v5LobbyPlayers.length} partecipanti hanno un numero pacco univoco da 1 a ${v5LobbyPlayers.length}?`))return;try{const gameId=v5Lobby.game_id;const {data,error}=await db.rpc('v5_close_lobby',{p_lobby_id:v5Lobby.id});if(error)throw error;await v5Refresh();await refreshAll();if(['frasi','raccontami'].includes(gameId))await v4Draw();toast('Lobby chiusa: partita avviata');}catch(e){toast('Avvio non riuscito: '+(e.message||e));}}
+async function v5CloseLobby(){
+ if(!isMaster||!v5Lobby||v5Lobby.status!=='open')return;
+ if(v5Lobby.game_id==='santa'&&!confirm(`Confermi che i ${v5LobbyPlayers.length} partecipanti hanno numeri pacco univoci da 1 a ${v5LobbyPlayers.length}?`))return;
+ try{
+  const gameId=v5Lobby.game_id;
+  const {data:sessionId,error}=await db.rpc('v5_close_lobby',{p_lobby_id:v5Lobby.id});
+  if(error)throw error;
+  if(!sessionId)throw new Error('Il database non ha restituito l’ID della partita.');
+  // Draw the first round using the returned session ID. Do not rely on v4Session
+  // being refreshed in time: this race was the cause of the Frasi Celebri start failure.
+  if(['frasi','raccontami'].includes(gameId)){
+   const {error:drawError}=await db.rpc('v4_draw_round',{p_session_id:sessionId});
+   if(drawError)throw drawError;
+  }
+  await refreshAll();
+  await v5Refresh();
+  await v4Refresh();
+  render();toast('Lobby chiusa: partita avviata');
+ }catch(e){console.error('v5CloseLobby',e);toast('Avvio non riuscito: '+(e.message||e));}
+}
+async function v5CancelLobby(){
+ if(!isMaster||!v5Lobby||v5Lobby.status!=='open')return;
+ if(!confirm('Chiudere la lobby e tornare alla schermata iniziale per tutti?'))return;
+ try{const {error}=await db.rpc('v6_cancel_lobby',{p_lobby_id:v5Lobby.id});if(error)throw error;v5Lobby=null;await Promise.all([v5Refresh(),refreshAll()]);render();toast('Lobby annullata: tutti sono tornati alla home');}
+ catch(e){toast('Impossibile annullare la lobby: '+(e.message||e));}
+}
 async function v5TogglePause(){if(!isMaster||!v5Lobby?.session_id)return;try{const paused=v5Lobby.game_id==='ruota'?!!wheelState?.is_paused:v4Session?.status==='paused';const fn=paused?'v5_resume_game':'v5_pause_game';const {error}=await db.rpc(fn,{p_session_id:v5Lobby.session_id});if(error)throw error;await v5Refresh();await v4Refresh();render();toast(fn.includes('pause')?'Partita in pausa':'Partita ripresa');}catch(e){toast(e.message||String(e));}}
 async function v5FinishGame(){if(!isMaster||!v5Lobby)return;if(!confirm('Terminare la partita per tutti e tornare alla schermata principale?'))return;try{if(v5Lobby.game_id==='ruota'&&wheelState&&wheelState.status!=='finished'){if(wheelState.is_paused){const {error:re}=await db.rpc('v5_resume_game',{p_session_id:wheelState.id});if(re)throw re;}const {error:we}=await db.rpc('wheel_end',{p_session_id:wheelState.id});if(we)throw we;}const {error}=await db.rpc('v5_end_game',{p_lobby_id:v5Lobby.id});if(error)throw error;v5Lobby=null;await refreshAll();await v5Refresh();render();toast('Partita terminata: tutti sono tornati alla home');}catch(e){toast(e.message||String(e));}}
 function v5RenderScreen(){
  const screen=$('v5GameScreen');if(!screen)return;
  const live=!!v5Lobby&&v5Lobby.status==='playing';
- if(v5Lobby&&v5Lobby.status==='open'){screen.classList.remove('hidden');screen.dataset.game=v5Lobby.game_id;document.body.classList.add('v5-game-active');$('v5ScreenTitle').textContent='Lobby · '+(V5_NAMES[v5Lobby.game_id]||v5Lobby.game_id);$('v5ScreenSubtitle').textContent='In attesa dell’avvio del Master';$('v5MasterControls').classList.add('hidden');$('v5ScreenTimer').textContent='LOBBY';Array.from($('v5ScreenContent').children).forEach(n=>n.classList.add('hidden'));const lb=$('v5LobbyContent');lb.classList.remove('hidden');lb.innerHTML=`<h3>Partecipanti (${v5LobbyPlayers.length})</h3><div class="v5-lobby-list">${v5LobbyPlayers.map(x=>{const p=players.find(y=>y.id===x.player_id);return p?`<div class="v5-lobby-player">${avatar(p)}<b>${esc(p.nickname)}</b></div>`:''}).join('')||'<p>Nessun partecipante ancora.</p>'}</div>${!isMaster&&v5Joined()?'<div class="notice">Hai aderito. Attendi che il Master avvii la partita.</div>':''}${!isMaster&&!v5Joined()?`<button class="primary" onclick="v5JoinOpenLobby('${v5Lobby.game_id}')">Partecipa</button>`:''}${!isMaster&&v5Joined()?'<button class="ghost" onclick="v5LeaveLobby()">Annulla adesione</button>':''}${isMaster?'<button class="primary" onclick="v5CloseLobby()">Chiudi lobby e avvia partita</button>':''}`;return;}
+ if(v5Lobby&&v5Lobby.status==='open'){screen.classList.remove('hidden');screen.dataset.game=v5Lobby.game_id;document.body.classList.add('v5-game-active');$('v5ScreenTitle').textContent='Lobby · '+(V5_NAMES[v5Lobby.game_id]||v5Lobby.game_id);$('v5ScreenSubtitle').textContent='In attesa dell’avvio del Master';$('v5MasterControls').classList.add('hidden');$('v5ScreenTimer').textContent='LOBBY';Array.from($('v5ScreenContent').children).forEach(n=>n.classList.add('hidden'));const lb=$('v5LobbyContent');lb.classList.remove('hidden');lb.innerHTML=`<h3>Partecipanti (${v5LobbyPlayers.length})</h3><div class="v5-lobby-list">${v5LobbyPlayers.map(x=>{const p=players.find(y=>y.id===x.player_id);return p?`<div class="v5-lobby-player">${avatar(p)}<b>${esc(p.nickname)}</b></div>`:''}).join('')||'<p>Nessun partecipante ancora.</p>'}</div>${!isMaster&&v5Joined()?'<div class="notice">Hai aderito. Attendi che il Master avvii la partita.</div>':''}${!isMaster&&!v5Joined()?`<button class="primary" onclick="v5JoinOpenLobby('${v5Lobby.game_id}')">Partecipa</button>`:''}${!isMaster&&v5Joined()?'<button class="ghost" onclick="v5LeaveLobby()">Annulla adesione</button>':''}${isMaster?'<div class="row"><button class="primary" onclick="v5CloseLobby()">Chiudi lobby e inizia gioco</button><button class="ghost" onclick="v5CancelLobby()">Chiudi lobby e torna alla schermata iniziale</button></div>':''}`;return;}
  if(!live){screen.classList.add('hidden');document.body.classList.remove('v5-game-active');if(v5TimerHandle){clearInterval(v5TimerHandle);v5TimerHandle=null;}return;}
  const game=v5Lobby.game_id;screen.dataset.game=game;screen.classList.remove('hidden');document.body.classList.add('v5-game-active');
  $('v5ScreenTitle').textContent=V5_NAMES[game]||game;
