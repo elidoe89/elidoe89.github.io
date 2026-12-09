@@ -15,7 +15,7 @@
 <script>
 // Inserisci qui i parametri del tuo progetto Supabase.
 const SUPABASE_URL = 'https://zaxlxyodvwqaifstjynq.supabase.co';
-const SUPABASE_ANON_KEY = 'INSERISCI_QUI_LA_PUBLISHABLE_KEY';
+const SUPABASE_ANON_KEY = 'sb_publishable_ajrofQ44lB_2cvfr9DZllA_CRb5B049';
 const ROOM_DEFAULT = new URLSearchParams(location.search).get('room') || 'NATALE26';
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 let authUser=null,roomId=localStorage.getItem('cp_v7_room_id'),roomState=null,round=null,masterRound=null,masterReveal=null,wheelState=null,santaState=null,pollHandle=null,loading=false,lastRenderKey='',privateProfiles=null,privateOpen=false,audioUnlocked=false,festiveTimer=null;
