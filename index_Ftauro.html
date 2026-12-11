@@ -969,7 +969,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.0)</span></div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.1)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button><button class="hbtn" data-a="skip">⏭</button>':'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
@@ -1097,8 +1097,22 @@ function hMemory(){
     '<div class="msg '+(p.msg?p.msg.k:"info")+'">'+esc(p.msg?p.msg.t:"La squadra di turno gira 2 carte dal proprio telefono.")+'</div>'+
     '<div class="mem-grid">'+memGrid(p.deck,!p.busy&&!p.done)+'</div>'+(p.done?'<div class="msg ok">Si passa al Round 4 tra pochi secondi…</div>':'')+'</div>';
 }
+// Risolve i percorsi MP3 relativi rispetto alla cartella in cui è pubblicato index.html.
+// Esempio: "assets/audio/brano01.mp3" diventa automaticamente
+// "https://elidoe89.github.io/assets/audio/brano01.mp3" quando il gioco è su GitHub Pages.
+function resolveSongAudioUrl(path){
+  var value=String(path||"").trim();
+  if(!value) return "";
+  // Gli URL assoluti (https://, http://, blob:, data:) restano invariati.
+  if(/^(https?:|blob:|data:)/i.test(value)) return value;
+  try {
+    var pageBase=new URL("./",window.location.href);
+    return new URL(value.replace(/^\/+/,""),pageBase).href;
+  } catch(e) { return value; }
+}
 function hSong(){
   var r=S.r4, s=SONGS[r.idx];
+  var songAudioUrl=resolveSongAudioUrl(s.file);
   var title=S.hideTitle?'<div class="hidden-title">🔒 Titolo nascosto</div><button class="btn btn-ghost btn-sm" data-a="showtitle">👁 Mostra a me</button>':'<div class="title">“'+esc(s.t)+'”</div><div class="sub">'+esc(s.ar)+'</div><button class="btn btn-ghost btn-sm mt" data-a="showtitle">🙈 Nascondi</button>';
   var rows="";
   S.teams.forEach(function(t,i){
@@ -1107,7 +1121,7 @@ function hSong(){
     else { rows+='<div class="sub-row"><span class="t" style="color:'+t.color+'">'+esc(t.name)+'</span><span class="a">'+(a?esc(a.text):"—")+'</span><span class="ms">'+(a?(a.ms/1000).toFixed(1)+"s":"")+(r.stage==="result"&&r.bonus===i?" ⚡+5":"")+'</span>'+
       (a?(r.stage==="review"?'<button class="tog'+(a.ok?" ok":"")+'" data-a="tog" data-t="'+i+'">'+(a.ok?"✓":"✗")+'</button>':'<span>'+(a.ok?"✅":"❌")+'</span>'):'<span></span>')+'</div>'; }
   });
-  var ctrl='<div class="audio-admin"><label class="btn btn-ghost btn-sm filebtn">🎵 Carica MP3 per questa manche<input id="songAudioFile" type="file" accept="audio/*,.mp3"></label><audio id="songAudio" controls preload="none" '+(s.file?'src=\"'+esc(s.file)+'\"':'')+' style="width:100%;margin-top:8px"></audio><p class="sub">Audio riprodotto solo sul PC Master. Nel CSV usa un percorso relativo, ad es. assets/audio/brano01.mp3; in alternativa seleziona un MP3 dal PC per la manche.</p></div>';
+  var ctrl='<div class="audio-admin"><label class="btn btn-ghost btn-sm filebtn">🎵 Carica MP3 per questa manche<input id="songAudioFile" type="file" accept="audio/*,.mp3"></label><audio id="songAudio" controls preload="none" '+(songAudioUrl?'src=\"'+esc(songAudioUrl)+'\"':'')+' style="width:100%;margin-top:8px"></audio><p class="sub">Audio riprodotto solo sul PC Master. Nel CSV usa un percorso relativo, ad es. assets/audio/brano01.mp3: il dominio viene ricavato automaticamente dalla pagina pubblicata. In alternativa seleziona un MP3 dal PC per la manche.</p></div>';
   if(r.stage==="open") ctrl+='<div class="msg info">▶ Fai partire la canzone '+(r.idx+1)+'. Decidi tu quando chiudere le risposte.</div><div class="ctrl"><button class="btn btn-gold" data-a="skip">CHIUDI RISPOSTE</button></div>'; 
   else if(r.stage==="review"){ ctrl='<div class="msg wait">Controllo automatico fatto: correggi con ✓/✗ se serve. Poi conferma i punti</div><div class="ctrl"><button class="btn btn-gold" data-a="skip">CONFERMA PUNTI</button></div>'; }
   else ctrl='<div class="msg ok">Era: “'+esc(s.t)+'” – '+esc(s.ar)+'</div><div class="ctrl"><button class="btn btn-gold btn-sm" data-a="skip">'+(r.idx>=SONGS.length-1?"🏆 PODIO":"PROSSIMA ▶")+'</button></div>';
