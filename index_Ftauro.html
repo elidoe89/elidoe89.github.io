@@ -501,35 +501,100 @@ document.addEventListener("pointerdown",function(){ Sound.init(); },{passive:tru
 /* ================= RETE (PeerJS, oppure BroadcastChannel per test locale) ================= */
 var Net = {
   mode:"peer", room:"", peer:null, conns:{}, bc:null, cid:"", onMsg:null, onStatus:null, retry:null,
-  status:function(s){ if(this.onStatus) this.onStatus(s); },
+  statusCode:"wait", statusSince:0, lastError:"", retryCount:0, generation:0, openingTimer:null, retryTimer:null, reconnecting:false,
+  status:function(s,detail){
+    this.statusCode=s;
+    if(s==="ok"){ this.statusSince=0; this.retryCount=0; this.lastError=""; }
+    else if(!this.statusSince) this.statusSince=Date.now();
+    if(detail) this.lastError=detail;
+    if(this.onStatus) this.onStatus(s,{since:this.statusSince,error:this.lastError,retries:this.retryCount});
+  },
+  isOnline:function(){ return this.mode==="local" ? !!this.bc : !!(this.peer && !this.peer.destroyed && !this.peer.disconnected && this.statusCode==="ok"); },
+  clearTimers:function(){ clearTimeout(this.retryTimer); clearTimeout(this.openingTimer); this.retryTimer=this.openingTimer=null; },
   host:function(room,onMsg,onStatus){
-    var self=this; self.room=room; self.onMsg=onMsg; self.onStatus=onStatus;
+    var self=this; self.room=room; self.onMsg=onMsg; self.onStatus=onStatus; self.generation++; var gen=self.generation;
+    self.clearTimers(); self.retryCount=0; self.reconnecting=false; self.status("wait","Avvio del collegamento al server PeerJS");
     if(self.mode==="local"){
       try{ self.bc=new BroadcastChannel("g31-"+room);
         self.bc.onmessage=function(e){ var d=e.data; if(d&&d.to==="host"&&d.msg&&d.msg.cid) onMsg(d.msg.cid,d.msg); };
-        self.status("ok"); }catch(e){ self.status("ko"); }
+        self.status("ok"); }catch(e){ self.status("ko",e.message||"BroadcastChannel non disponibile"); }
       return;
     }
     loadScript(CDN_PEER,function(ok){
-      if(!ok||!window.Peer){ self.status("ko"); return; }
-      var start=function(){
-        try{
-          var p=new window.Peer(PEER_PREFIX+room,{debug:0}); self.peer=p;
-          p.on("open",function(){ self.status("ok"); });
-          p.on("connection",function(conn){
-            conn.on("data",function(d){ if(d&&d.cid){ self.conns[d.cid]=conn; onMsg(d.cid,d); } });
-            conn.on("close",function(){ for(var k in self.conns) if(self.conns[k]===conn) delete self.conns[k]; });
-            conn.on("error",function(){});
-          });
-          p.on("disconnected",function(){ self.status("wait"); try{ p.reconnect(); }catch(e){} });
-          p.on("error",function(err){
-            if(err&&err.type==="unavailable-id"){ self.status("wait"); try{p.destroy();}catch(e){} setTimeout(start,3000); }
-            else if(err&&(err.type==="network"||err.type==="server-error"||err.type==="socket-error")){ self.status("ko"); setTimeout(function(){ try{ if(p.disconnected&&!p.destroyed) p.reconnect(); }catch(e){} },3000); }
-          });
-        }catch(e){ self.status("ko"); }
-      };
-      start();
+      if(gen!==self.generation) return;
+      if(!ok||!window.Peer){ self.status("ko","Libreria PeerJS non caricata"); self.scheduleHostRetry(gen); return; }
+      self.createHostPeer(gen);
     });
+  },
+  createHostPeer:function(gen){
+    var self=this;
+    if(gen!==self.generation) return;
+    self.clearTimers();
+    try{ if(self.peer && !self.peer.destroyed) self.peer.destroy(); }catch(e){}
+    self.peer=null; self.reconnecting=false;
+    self.status("wait","Connessione al server PeerJS (tentativo "+(self.retryCount+1)+")");
+    var p;
+    try{ p=new window.Peer(PEER_PREFIX+self.room,{debug:3}); self.peer=p; }
+    catch(e){ self.status("ko","Creazione Peer fallita: "+(e.message||e)); self.scheduleHostRetry(gen); return; }
+    self.openingTimer=setTimeout(function(){
+      if(gen!==self.generation || self.peer!==p || self.statusCode==="ok") return;
+      self.status("ko","Timeout: il server PeerJS non ha confermato la stanza entro 20 secondi");
+      self.scheduleHostRetry(gen,true);
+    },20000);
+    p.on("open",function(id){
+      if(gen!==self.generation || self.peer!==p) return;
+      clearTimeout(self.openingTimer); self.openingTimer=null;
+      self.status("ok","Stanza registrata sul server PeerJS · "+id);
+    });
+    p.on("connection",function(conn){
+      if(gen!==self.generation || self.peer!==p) { try{conn.close();}catch(e){} return; }
+      conn.on("data",function(d){ if(d&&d.cid){ self.conns[d.cid]=conn; self.onMsg(d.cid,d); } });
+      conn.on("close",function(){ for(var k in self.conns) if(self.conns[k]===conn) delete self.conns[k]; });
+      conn.on("error",function(){});
+    });
+    p.on("disconnected",function(){
+      if(gen!==self.generation || self.peer!==p) return;
+      self.status("wait","WebSocket interrotto: tentativo di riconnessione");
+      self.reconnectHostPeer(p,gen);
+    });
+    p.on("error",function(err){
+      if(gen!==self.generation || self.peer!==p) return;
+      var type=err&&err.type?err.type:"peer-error", msg=err&&err.message?err.message:type;
+      self.status("ko","PeerJS "+type+": "+msg);
+      if(type==="unavailable-id"){
+        self.scheduleHostRetry(gen,true,5000);
+      } else if(type==="network"||type==="server-error"||type==="socket-error"||type==="socket-closed"){
+        self.reconnectHostPeer(p,gen);
+      }
+    });
+  },
+  reconnectHostPeer:function(p,gen){
+    var self=this;
+    if(gen!==self.generation || self.peer!==p || self.reconnecting || p.destroyed) return;
+    self.reconnecting=true; self.retryCount++;
+    var delay=Math.min(30000,2000*Math.pow(2,Math.min(self.retryCount-1,4)));
+    self.status("wait","Riconnessione WebSocket tra "+Math.ceil(delay/1000)+"s (tentativo "+self.retryCount+")");
+    clearTimeout(self.retryTimer);
+    self.retryTimer=setTimeout(function(){
+      if(gen!==self.generation || self.peer!==p) return;
+      self.reconnecting=false;
+      try{ if(p.disconnected&&!p.destroyed) p.reconnect(); else if(!p.destroyed) self.status("wait","PeerJS ancora attivo, attendo la conferma del server"); }
+      catch(e){ self.status("ko","Riconnessione fallita: "+(e.message||e)); self.scheduleHostRetry(gen,true); }
+      self.openingTimer=setTimeout(function(){
+        if(gen===self.generation && self.peer===p && self.statusCode!=="ok") self.scheduleHostRetry(gen,true);
+      },15000);
+    },delay);
+  },
+  scheduleHostRetry:function(gen,destroyPeer,forcedDelay){
+    var self=this; if(gen!==self.generation) return;
+    self.retryCount++; var delay=forcedDelay||Math.min(30000,3000*Math.pow(2,Math.min(self.retryCount-1,3)));
+    self.status("wait","Nuovo tentativo di registrazione tra "+Math.ceil(delay/1000)+"s (tentativo "+self.retryCount+")");
+    clearTimeout(self.retryTimer);
+    self.retryTimer=setTimeout(function(){
+      if(gen!==self.generation) return;
+      if(destroyPeer || !self.peer || self.peer.destroyed) self.createHostPeer(gen);
+      else self.reconnectHostPeer(self.peer,gen);
+    },delay);
   },
   send:function(cid,msg){
     try{
@@ -551,10 +616,7 @@ var Net = {
         self.status("wait"); }catch(e){ self.status("ko"); }
       return;
     }
-    loadScript(CDN_PEER,function(ok){
-      if(!ok||!window.Peer){ self.status("ko"); return; }
-      self.connectPeer();
-    });
+    loadScript(CDN_PEER,function(ok){ if(!ok||!window.Peer){ self.status("ko"); return; } self.connectPeer(); });
   },
   connectPeer:function(){
     var self=this; clearTimeout(self.retry);
@@ -562,25 +624,14 @@ var Net = {
     self.status("wait");
     try{
       var p=new window.Peer({debug:0}); self.peer=p;
-      p.on("open",function(){
-        var c=p.connect(PEER_PREFIX+self.room,{reliable:true,serialization:"json"}); self.conn=c;
+      p.on("open",function(){ var c=p.connect(PEER_PREFIX+self.room,{reliable:true,serialization:"json"}); self.conn=c;
         c.on("open",function(){ self.status("ok"); if(self.onOpen) self.onOpen(); });
-        c.on("data",function(d){ self.onMsg(d); });
-        c.on("close",function(){ self.later(); });
-        c.on("error",function(){ self.later(); });
-      });
-      p.on("error",function(){ self.later(); });
-      p.on("disconnected",function(){ self.later(); });
+        c.on("data",function(d){ self.onMsg(d); }); c.on("close",function(){ self.later(); }); c.on("error",function(){ self.later(); }); });
+      p.on("error",function(){ self.later(); }); p.on("disconnected",function(){ self.later(); });
     }catch(e){ self.later(); }
   },
   later:function(){ var self=this; self.status("wait"); clearTimeout(self.retry); self.retry=setTimeout(function(){ self.connectPeer(); },2500); },
-  toHost:function(msg){
-    msg.cid=this.cid;
-    try{
-      if(this.mode==="local"){ if(this.bc) this.bc.postMessage({to:"host",from:this.cid,msg:msg}); return; }
-      if(this.conn&&this.conn.open) this.conn.send(msg);
-    }catch(e){}
-  }
+  toHost:function(msg){ msg.cid=this.cid; try{ if(this.mode==="local"){ if(this.bc) this.bc.postMessage({to:"host",from:this.cid,msg:msg}); return; } if(this.conn&&this.conn.open) this.conn.send(msg); }catch(e){} }
 };
 /* ================= AVVIO: OWNER o PARTECIPANTE ================= */
 var params = new URLSearchParams(location.search);
@@ -789,6 +840,7 @@ function r4Next(){
 }
 /* ---- motore a stati (avanzamento automatico) ---- */
 function hostTick(){
+  var waitEl=$("peerWaitElapsed"); if(waitEl&&Net.statusSince) waitEl.textContent=Math.max(0,Math.floor((Date.now()-Net.statusSince)/1000));
   if(!S||S.paused){ updateTimers(); return; }
   var n=now(), p=S.phase;
   if(p==="r1"||p==="r2"||p==="a"){
@@ -839,6 +891,10 @@ function go(phase){
 }
 function startGame(){
   if(S.phase!=="lobby") return;
+  if(!Net.isOnline()){
+    toast("La stanza non è ancora online. Attendi la conferma della connessione prima di iniziare.");
+    return;
+  }
   if(S.mode==="quiz"&&(!R1.length||!R2.length||!PAIRS.length||!SONGS.length)){toast("Mancano i CSV dei giochi");return;}
   if(S.mode==="ane"&&!ANE.length){toast("Manca il CSV Aneddoti");return;}
   if(!S.participants||S.participants.length<2){toast("Servono almeno 2 partecipanti");return;}
@@ -913,7 +969,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.1.0)</span></div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.0)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button><button class="hbtn" data-a="skip">⏭</button>':'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
@@ -938,7 +994,10 @@ function hSelect(){
  AVAILABLE_PLAYERS.forEach(function(name){var on=roster.indexOf(name)>=0;checks+='<label class="roster-item"><input type="checkbox" data-roster="'+esc(name)+'" '+(on?'checked':'')+'> '+esc(name)+'</label>';});
  function upload(label,id,accept,detail){return '<div class="upload-row"><label class="btn btn-ghost btn-sm filebtn">'+label+'<input id="'+id+'" type="file" accept="'+accept+'"></label><span class="sub">'+detail+'</span></div>';}
  var bankStatus=function(n){var b=S.contentBanks&&S.contentBanks[n];return '<span class="status '+(b&&b.length?'ok':'ko')+'">'+(b&&b.length?b.length+' righe':'non caricato')+'</span>';};
- return '<div class="panel"><h1 class="gold-title">🎄 Christmas Party Game</h1><p class="sub">Carica i CSV da questa schermata. Nessuna domanda, canzone o aneddoto è incorporato nel codice.</p>'+ 
+ var elapsed=Net.statusSince?Math.max(0,Math.floor((Date.now()-Net.statusSince)/1000)):0;
+ var netLabel=S.netStatus==="ok"?'<span class="status ok">● PeerJS online</span>':S.netStatus==="ko"?'<span class="status ko">● PeerJS non raggiungibile</span>':'<span class="status">● Connessione PeerJS in corso… (<span id="peerWaitElapsed">'+elapsed+'</span>s)</span>';
+ var netPanel='<div class="warn" style="margin:12px 0"><b>Stato multiplayer:</b> '+netLabel+'<div class="tiny" style="margin-top:5px">'+esc(Net.lastError||"In attesa della conferma del server PeerJS")+(Net.retryCount?' · tentativi: '+Net.retryCount:'')+'</div></div>';
+ return '<div class="panel"><h1 class="gold-title">🎄 Christmas Party Game</h1><p class="sub">Carica i CSV da questa schermata. Nessuna domanda, canzone o aneddoto è incorporato nel codice.</p>'+netPanel+
  '<div class="config-grid"><div><h3>👥 Partecipanti ('+roster.length+')</h3><div class="roster-grid">'+checks+'</div><div class="ctrl"><button class="btn btn-ghost btn-sm" data-a="allplayers">Tutti</button><button class="btn btn-ghost btn-sm" data-a="noneplayers">Nessuno</button><label class="btn btn-ghost btn-sm filebtn">Importa giocatori CSV<input id="playersCsv" type="file" accept=".csv,text/csv"></label><label class="btn btn-ghost btn-sm filebtn">Ripristina backup<input id="backupFile" type="file" accept=".json,application/json"></label></div><p class="sub">CSV giocatori: player_id,nome,cognome,attivo. Massimo 24.</p>'+upload('🕵️ CSV Aneddoti','anecdotesCsv','.csv,text/csv','Facoltativo se giochi Aneddoti.')+'</div>'+
  '<div><h3>🎄 Numero squadre</h3><select id="teamCount" class="txtin"><option value="2" '+(S.teamCount===2?'selected':'')+'>2 squadre</option><option value="3" '+(S.teamCount===3?'selected':'')+'>3 squadre</option><option value="4" '+(S.teamCount===4?'selected':'')+'>4 squadre</option></select><h3>📚 Contenuti dei giochi</h3><div class="bank-upload">'+
  '<div><b>R1 · Milionario</b> '+bankStatus('milionario')+upload('Carica CSV Milionario','milionarioCsv','.csv,text/csv','Domanda, 4 opzioni, corretta 0–3.')+'</div>'+
@@ -955,7 +1014,8 @@ function hLobby(){
     var devs=devCount(i);
     teams+='<div class="field"><span class="sw" style="background:'+t.color+'"></span><input id="tn'+i+'" data-team-input="'+i+'" maxlength="32" value="'+esc(t.name)+'"><input type="color" data-team-color="'+i+'" value="'+t.color+'" aria-label="Colore squadra" style="width:42px;min-width:42px;padding:2px;height:36px"><span class="dev'+(devs?" on":"")+'">📱 '+devs+'</span></div><div class="mem-list">👥 '+esc((t.members||[]).join(" · "))+'</div>';
   });
-  var st=S.netStatus==="ok"?'<span class="status ok">● Stanza online</span>':S.netStatus==="ko"?'<span class="status ko">● Connessione assente</span>':'<span class="status">● Connessione…</span>';
+  var elapsed=Net.statusSince?Math.max(0,Math.floor((Date.now()-Net.statusSince)/1000)):0;
+  var st=S.netStatus==="ok"?'<span class="status ok">● Stanza online</span><div class="tiny">PeerJS registrato · '+esc(Net.lastError||"Connessione attiva")+'</div>':S.netStatus==="ko"?'<span class="status ko">● Connessione assente</span><div class="tiny">'+esc(Net.lastError||"Errore di connessione")+'</div>':'<span class="status">● Connessione in corso… ('+elapsed+'s)</span><div class="tiny">'+esc(Net.lastError||"In attesa della conferma del server PeerJS")+'</div>';
   var urlWarn = S.baseUrl?"":'<div class="warn">Il file è aperto con doppio clic (file://): i telefoni non possono raggiungerlo. Avvialo da un server locale o da un hosting, oppure incolla qui l\'URL pubblico:<input class="txtin" id="baseurl" placeholder="http://…/gioco_31_anni.html" style="margin-top:8px;width:100%"></div>';
   var pu=playerUrl(), ou=ownerUrl();
   return '<div class="panel"><h1 class="gold-title">🎄 Christmas Party Game 🎁</h1><p class="sub">'+(ane?'🕵️ <b>Ti racconto un aneddoto e mi dirai chi sono</b> · inquadra il QR e scegli il TUO nome: si gioca da soli.':'🏆 <b>Quizzone</b> · inquadra il QR e seleziona il tuo nominativo. Ogni telefono rappresenta una persona.')+'</p>'+
@@ -970,7 +1030,7 @@ function hLobby(){
      urlWarn+
      '<div class="warn">🔒 Dopo l’avvio partecipanti e squadre sono bloccati. Lo stato viene salvato sul PC del Master; usa esportazione/backup prima di chiudere il browser.</div>'+
    '</div></div>'+
-   '<div class="center mt"><button class="btn btn-ghost btn-sm" data-a="newdraw">🎲 RIESTRAI SQUADRE</button> <button class="btn btn-gold btn-big" data-a="start">▶ CONFERMA E INIZIA</button></div></div>';
+   '<div class="center mt"><button class="btn btn-ghost btn-sm" data-a="newdraw">🎲 RIESTRAI SQUADRE</button> <button class="btn btn-gold btn-big" data-a="start" title="La partita parte solo quando la stanza è online">▶ CONFERMA E INIZIA</button></div></div>';
 }
 function introHtml(n,owner){
   var rules=INFO[n].rules.slice(); if(n===1) rules[0]=R1.length+" domande caricate dal Master tramite CSV."; if(n===2) rules[0]=R2.length+" domande Trash caricate dal Master tramite CSV."; if(n===3) rules[0]=PAIRS.length*2+" carte, "+PAIRS.length+" coppie caricate dal Master tramite CSV."; if(n===5) rules[1]=ANE.length+" aneddoti: per ognuno scegli chi è il protagonista tra i partecipanti.";
