@@ -32,7 +32,7 @@ h2.gold-title{font-size:clamp(1.3rem,3.5vw,2rem)}
 /* HEADER */
 header{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,rgba(9,10,40,.97),rgba(20,10,50,.95));border-bottom:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.45);padding:8px 12px;backdrop-filter:blur(6px)}
 .hdr-top{display:flex;align-items:center;gap:8px;max-width:1300px;margin:0 auto}
-.brand{font-weight:900;white-space:nowrap}.brand b{color:var(--gold);font-size:1.2rem}
+.brand{font-weight:900;white-space:nowrap;display:flex;align-items:baseline;gap:5px}.brand b{color:var(--gold);font-size:1.2rem}.brand .version{font-size:.68rem;color:#d9e8e2;font-weight:700;opacity:.85}
 .rlabel{flex:1;min-width:0;text-align:center;font-weight:700;color:var(--gold2);font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbtn{height:42px;min-width:42px;padding:0 10px;border-radius:11px;background:linear-gradient(180deg,#2b2f7a,#151948);border:1px solid var(--gold);font-weight:800;font-size:.8rem;color:var(--gold2);display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
 .hbtn.off{background:linear-gradient(180deg,#5a1a2a,#2a0c16);border-color:var(--ko2)}
@@ -227,8 +227,8 @@ table.rank td.tot{font-weight:900;color:var(--gold)}
   .lobby{grid-template-columns:1fr}
 }
 @media (max-width:700px){
-  .brand{display:none}
-  .rlabel{text-align:left;font-size:.8rem}
+  .brand{display:flex;font-size:.78rem}.brand b{font-size:.9rem}.brand .version{font-size:.6rem}
+  .rlabel{text-align:left;font-size:.75rem}
   .steps{display:none}
   .chips{grid-template-columns:repeat(3,1fr)}
   .chip .nm{font-size:.7rem}.chip .pt{font-size:1rem}
@@ -298,7 +298,7 @@ body:before{content:"✦  ❄  ✧  🎄  ✧  ❄  ✦";position:fixed;inset:8p
 .gold-title{color:#f3d28b!important}.brand{color:#f3d28b!important}.btn-gold{background:linear-gradient(135deg,#c13b45,#8e202d)!important;color:white!important;border-color:#e4b66d!important}
 .mode{border-color:#9c7a3d!important;background:linear-gradient(150deg,#174331,#102820)!important}.mode:hover{border-color:#f3d28b!important}
 .config-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;text-align:left}.roster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.roster-item{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #547767;border-radius:9px;background:#102d27;font-size:.85rem}.roster-item input{accent-color:#c13b45}.filebtn{position:relative;overflow:hidden}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}.config-grid select{width:100%;margin-bottom:18px}
-.mem-list{color:#d8e6d9!important}.audio-admin{margin:12px 0;padding:12px;border:1px solid #547767;border-radius:12px;background:#0b241f}.audio-admin audio{accent-color:#b8323c}.status.ok{color:#8ed6a3!important}
+.bank-upload{display:grid;gap:10px;margin:10px 0}.bank-upload>div{padding:9px;border:1px solid #547767;border-radius:10px;background:#0b241f}.upload-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.upload-row .sub{font-size:.7rem;text-align:left;margin:0}.mem-list{color:#d8e6d9!important}.audio-admin{margin:12px 0;padding:12px;border:1px solid #547767;border-radius:12px;background:#0b241f}.audio-admin audio{accent-color:#b8323c}.status.ok{color:#8ed6a3!important}
 @media(max-width:720px){.config-grid{grid-template-columns:1fr}.roster-grid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -325,103 +325,25 @@ var TEAM_PRESETS = [
 /* ===== GIOCO 2: "Ti racconto un aneddoto e mi dirai chi sono" =====
    PLAYERS = partecipanti individuali (anche opzioni di risposta).
    "who" deve essere scritto ESATTAMENTE come in PLAYERS. */
-var PLAYERS = ["Francesca T.","Nicola","Dario","Arianna","Glo cugina","Matilde","Gloria","Lorenza","Luca","Paola +1","Carola","Margherita","Lavinia","Ciccio","Marianna","Paola","Francesca L.","Giulia"];
+var PLAYERS = ["Player 1","Player 2","Player 3"];
 /* Testi neutri (u/*) per non far capire se è maschio o femmina. img = immagine di sfondo.
    Le righe con txt:"" sono slot ancora da compilare: vengono SALTATE finché non scrivi il testo. */
-var ANE_ALL = [
- {who:"Nicola",       img:"a1", txt:"Alle superiori ero tra l* più scalmanat*: ho sfiorato la sospensione più volte. Mia madre è preside e mi aveva chiesto una sola cosa: non uscire in mutande con il campanello il giorno della mia specializzazione. Ovviamente l'ho fatto."},
- {who:"Lorenza",      img:"",   txt:""},
- {who:"Francesca T.", img:"a2", txt:"20 anni, Amsterdam, prima vacanza con un'amica: all'hotel ci penso io. Al check-in il receptionist scoppia a ridere: «Avete prenotato per il mese prossimo». Tutto pieno, come ogni hotel di Amsterdam: era Halloween!"},
- {who:"Giulia",       img:"a3", txt:"Amo la montagna, ma non sempre è stata mia alleata. Escursione su un ghiacciaio a 3.000 metri: perdiamo il sentiero, arriva il temporale, il terreno scivola e sono le 18. Due ore di corsa sperando di trovare qualcuno o un tetto… ce l'abbiamo fatta!"},
- {who:"Carola",       img:"",   txt:""},
- {who:"Arianna",      img:"a4", txt:"Mi hanno rubato la bici, ma grazie all'AirTag nascosto nel campanello sono partit* all'inseguimento con la polizia, fino a un palazzo dove del ladro non c'era traccia. Il giorno dopo il segnale si è mosso e ci ha portati da chi l'aveva appena comprata su Subito. Bici recuperata, ladro ancora libero."},
- {who:"Matilde",      img:"a5", txt:"Lavoravo nel settore musicale, in un ruolo a stretto contatto con gli artisti. Quando Rocco Hunt ha girato il suo videoclip in Costiera Amalfitana, facevo parte del team dietro le quinte."},
- {who:"Dario",        img:"",   txt:""},
- {who:"Margherita",   img:"a6", txt:"Amo lo sport e amo il surf, soprattutto su una spiaggia di Bali, Fuerteventura o del Marocco."},
- {who:"Ciccio",       img:"",   txt:""},
- {who:"Gloria",       img:"",   txt:""},
- {who:"Carolina",     img:"",   txt:""},
- {who:"Luca",         img:"",   txt:""},
- {who:"Francesca L.", img:"a7", txt:"Con me la FOMO non attacca: 15 hobby e un'agenda programmata fino al 2029. Nell'ultima vacanza, però, ho trovato un avversario all'altezza: la pioggia. 10 attività in 3 giorni, tutte cancellate."},
- {who:"Lavinia",      img:"",   txt:""}
-];
-var ANE = ANE_ALL.filter(function(e){ return e.txt && PLAYERS.indexOf(e.who)>=0; });
+var ANE = [];
 var AVAILABLE_PLAYERS = PLAYERS.slice();
 var A_TIME = 25000, A_SHOW = 5000;
 var COLORS = ["#b8323c","#28784a","#a77b27","#315d9b"];
 var L = ["A","B","C","D"];
 var R1_TIME = 30000, R2_TIME = 20000, LOCK_MS = 2000, R1_SHOW = 6000, R2_SHOW = 5000, R4_REVIEW = 12000, R4_SHOW = 5000, MISS_MS = 1500, OFFLINE_MS = 9000;
 /* Round 1 – domande tratte da "Chi vuol essere milionario? – Il Torneo" (Canale 5, 2025) */
-var R1 = [
- {q:"A quale delle quattro case della scuola di magia di Hogwarts appartiene Harry Potter?", a:["Serpeverde","Grifondoro","Corvonero","Tassorosso"], c:1,
-  phone:"Il suo simbolo è il leone, colori rosso e oro… la stessa casa di Hermione e Ron!", aud:[6,82,7,5]},
- {q:"Di quale popolo fu imperatore Montezuma?", a:["Maya","Inca","Aztechi","Olmechi"], c:2,
-  phone:"Messico, Tenochtitlán e l'arrivo di Hernán Cortés… gli Inca erano in Perù.", aud:[18,14,63,5]},
- {q:"Se di fronte a un'opera d'arte avverti malessere, confusione e tachicardia, probabilmente soffri della sindrome di…", a:["Stendhal","Baudelaire","Joyce","Bukowski"], c:0,
-  phone:"Lo scrittore francese che si sentì male visitando Santa Croce a Firenze.", aud:[71,15,7,7]},
- {q:"Quale di questi Presidenti americani NON compare sul monte Rushmore?", a:["Washington","Jefferson","Lincoln","Truman"], c:3,
-  phone:"Sul monte ci sono Washington, Jefferson, Theodore Roosevelt e Lincoln… quello del Novecento manca.", aud:[5,17,9,69]},
- {q:"Nell'Odissea, chi trattiene Ulisse per sette anni sull'isola di Ogigia?", a:["Circe","Nausicaa","Calipso","Euriclea"], c:2,
-  phone:"Circe lo tiene circa un anno sull'isola Eea… per Ogigia penso a una ninfa diversa.", aud:[31,8,56,5]},
- {q:"Che cosa significa letteralmente la parola «origami»?", a:["Carta colorata","Regalare fortuna","Figure colorate","Piegare la carta"], c:3,
-  phone:"In giapponese 'oru' è un verbo e 'kami' vuol dire carta.", aud:[14,6,10,70]},
- {q:"In quale Paese si trova il punto più occidentale dell'Europa continentale?", a:["Spagna","Portogallo","Francia","Norvegia"], c:1,
-  phone:"Cabo da Roca… il nome suona decisamente lusitano.", aud:[26,58,9,7]},
- {q:"Se assegni a ogni lettera un numero (A=1, B=2…), quale numero corrisponde alla parola GERRY?", a:["75181821","75181825","75181827","75181829"], c:1,
-  phone:"G=7, E=5, R=18, R=18… manca solo la Y: è la penultima lettera dell'alfabeto inglese!", aud:[22,44,19,15]},
- {q:"Amò le donne tutta la vita, ma il suo vero amore fu probabilmente la giovane figlia di un fornaio, ritratta in un celebre dipinto. Chi era?", a:["Giotto","Caravaggio","Tiziano","Raffaello"], c:3,
-  phone:"Penso alla 'Fornarina'… è un pittore urbinate del Rinascimento.", aud:[7,27,15,51]},
- {q:"Chi ha detto: «Scrivere è viaggiare senza la seccatura dei bagagli»?", a:["Marco Polo","Jules Verne","Emilio Salgari","Jack Kerouac"], c:2,
-  phone:"Uno scrittore che raccontava terre lontane senza esserci quasi mai stato… italiano, credo.", aud:[12,30,44,14]},
- {q:"Qual è stata la causa della morte di Ötzi, la mummia rinvenuta nel 1991 in Val Senales?", a:["Freccia nella spalla","Morso d'orso","Frattura alla gamba","Indigestione"], c:0,
-  phone:"Ricordo una radiografia con una punta di selce conficcata… non fu un incidente.", aud:[47,18,24,11]},
- {q:"Quale romanzo inizia con la frase: «Molti anni dopo, di fronte al plotone di esecuzione…»?", a:["La peste","Il dottor Živago","Cent'anni di solitudine","Delitto e castigo"], c:2,
-  phone:"Il colonnello Aureliano Buendía… realismo magico sudamericano. È la domanda da un milione!", aud:[13,22,52,13]}
-];
-/* Round 2 – Domande sul TRASH italiano (15 domande) · img = immagine di sfondo */
-var R2 = [
- {q:"«Non ce n'è coviddi!»: chi ha reso celebre questa frase nell'estate 2020?", a:["Angela da Mondello","Cristiano Malgioglio","Wanna Marchi","Platinette"], c:0, img:"t1"},
- {q:"In quale quiz Mike Bongiorno avrebbe detto la celebre gaffe «Ahi ahi ahi, signora Longari, mi è caduta sull'uccello»?", a:["Lascia o raddoppia?","Rischiatutto","Telemike","La ruota della fortuna"], c:1, img:"t2"},
- {q:"Con quale frase Barbara d'Urso salutava il pubblico a fine puntata?", a:["«Un bacione a tutti»","«Restate con noi»","«Con il cuore»","«Alla prossima, amici»"], c:2, img:"t3"},
- {q:"Quale dama del trono over di «Uomini e Donne» è celebre per i suoi infiniti corteggiatori e le liti con Tina Cipollari?", a:["Ida Platano","Gemma Galgani","Barbara De Santi","Roberta Di Padua"], c:1, img:"t4"},
- {q:"In quale Paese è stata girata per molte edizioni «L'Isola dei Famosi»?", a:["Honduras","Maldive","Thailandia","Cuba"], c:0, img:"t5"},
- {q:"Cosa vendeva Giorgio Mastrota nelle televendite più famose?", a:["Pentole","Materassi (Eminflex)","Aspirapolvere","Coltelli"], c:1, img:"t6"},
- {q:"Nel programma «Libero» di Teo Mammucari, quale showgirl stava chiusa in una teca di plexiglass sotto il tavolo?", a:["Flavia Vento","Antonella Mosetti","Elisabetta Canalis","Alessia Marcuzzi"], c:0, img:"t7"},
- {q:"Nella separazione tra Totti e Ilary, cosa avrebbe «nascosto» lei?", a:["I Rolex di lui","Le maglie della Roma","La Ferrari","Il cane"], c:0, img:"t8"},
- {q:"Negli anni '80 Wanna Marchi vendeva in TV una crema diventata leggenda. Quale?", a:["Scioglipancia","Rassodaglutei","Bruciagrassi","Antirughe miracolosa"], c:0, img:"t9"},
- {q:"Per quale numero è diventato famoso Giucas Casella?", a:["Leggere nel pensiero","Piegare i cucchiai","Far levitare oggetti","Le mani «incollate» con l'ipnosi"], c:3, img:"t10"},
- {q:"Quale concorrente del primo Grande Fratello è poi diventato portavoce del premier Conte?", a:["Pietro Taricone","Rocco Casalino","Salvo Veneziano","Sergio Volpini"], c:1, img:"t11"},
- {q:"Qual è il vero nome di Platinette?", a:["Mauro Coruzzi","Marco Carta","Maurizio Costa","Mario Cozzi"], c:0, img:"t12"},
- {q:"Con quale partito Cicciolina è entrata in Parlamento nel 1987?", a:["Partito Socialista","Verdi","Partito Radicale","Democrazia Proletaria"], c:2, img:"t13"},
- {q:"Chi ha vinto la prima edizione italiana del «Grande Fratello» (2000)?", a:["Pietro Taricone","Marina La Rosa","Sergio Volpini","Cristina Plevani"], c:3, img:"t14"},
- {q:"Chi ha cantato «Siamo donne» a Sanremo 1991?", a:["Paola e Chiara","Lisa e Jalisse","Jo Squillo e Sabrina Salerno","Spagna e Alba Parietti"], c:2, img:"t15"}
-];
-var PAIRS = [
- {pairId:"titanic",a:"Leonardo DiCaprio",b:"Kate Winslet",link:"Titanic"},
- {pairId:"prada",a:"Meryl Streep",b:"Anne Hathaway",link:"Il diavolo veste Prada"},
- {pairId:"veline",a:"Elisabetta Canalis",b:"Maddalena Corvaglia",link:"Veline di Striscia la notizia"},
- {pairId:"potter",a:"Daniel Radcliffe",b:"Emma Watson",link:"Harry Potter"},
- {pairId:"ricchi",a:"Ricchi e Poveri",b:"Genova",link:"Il gruppo è nato a Genova"},
- {pairId:"nokia",a:"Nokia 3310",b:"T9",link:"La scrittura 'intelligente' degli SMS"},
- {pairId:"anelli",a:"Il Signore degli Anelli",b:"J.R.R. Tolkien",link:"Autore del romanzo"},
- {pairId:"friends",a:"Jennifer Aniston",b:"Friends",link:"Rachel Green in Friends"},
- {pairId:"psycho",a:"Alfred Hitchcock",b:"Psycho",link:"Regista del film (1960)"},
- {pairId:"torino",a:"Clint Eastwood",b:"Gran Torino",link:"Regista e protagonista (2008)"},
- {pairId:"twilight",a:"Taylor Lautner",b:"Jacob Black",link:"Interpreta Jacob in Twilight"},
- {pairId:"griffin",a:"Lois Griffin",b:"Peter Griffin",link:"I Griffin"},
- {pairId:"futurama",a:"Bender",b:"Dottor Zoidberg",link:"Futurama"},
- {pairId:"bronte",a:"Emily Brontë",b:"Cime tempestose",link:"Autrice del romanzo (1847)"}
-];
-var SONGS = [
- {t:"Baila Morena",ar:"Zucchero"},{t:"Dance Monkey",ar:"Tones and I"},{t:"Zitti e buoni",ar:"Måneskin"},
- {t:"Non sono una signora",ar:"Loredana Bertè"},{t:"Levitating",ar:"Dua Lipa"},{t:"Pon de Replay",ar:"Rihanna"},
- {t:"Destra-Sinistra",ar:""},{t:"La grande onda",ar:""},{t:"Chihiro",ar:"Billie Eilish"},
- {t:"Aranciata",ar:""},{t:"Meet Me Halfway",ar:"The Black Eyed Peas"},{t:"Space Song",ar:"Beach House"},{t:"EoO",ar:"Bad Bunny"}
-];
+var R1 = [];
+/* Round 2 – Domande sul TRASH italiano: contenuti caricati dal Master via CSV. */
+var R2 = [];
+var PAIRS = [];
+var SONGS = [];
 var INFO = {
- 1:{icon:"💰",name:"Chi vuol essere milionario",rules:["12 domande delle ultime puntate di «Chi vuol essere milionario? – Il Torneo».","TUTTE le squadre rispondono insieme dal proprio telefono: hai 30 secondi.","Risposta giusta = punti del livello (10→120) × velocità: subito = 100%, all'ultimo secondo = 50%. Sbagliata = 0.","Ogni squadra ha 1 volta 50:50, Aiuto del pubblico e Telefono a un amico.","Quando tutte le squadre hanno risposto si passa da soli alla domanda successiva."]},
- 2:{icon:"📺",name:"Domande sul trash italiano",rules:["15 domande sul trash italiano (reality, TV e tormentoni): tutte le squadre rispondono dal telefono (20 secondi).","La squadra che risponde correttamente PER PRIMA vince +10 punti.","Quando tutti hanno risposto, il gioco avanza da solo."]},
- 3:{icon:"🃏",name:"Memory delle coppie collegate",rules:["28 carte, 14 coppie collegate (stesso film, serie, autore…).","Gioca una squadra alla volta: gira 2 carte dal proprio telefono.","Coppia trovata = +10 punti e rigiochi. Niente coppia = tocca alla squadra successiva."]},
+ 1:{icon:"💰",name:"Chi vuol essere milionario",rules:[R1.length+" domande caricate dal Master tramite CSV.","TUTTE le squadre rispondono insieme dal proprio telefono: hai 30 secondi.","Risposta giusta = punti del livello (10→numero domande × 10) × velocità: subito = 100%, all'ultimo secondo = 50%. Sbagliata = 0.","Ogni squadra ha 1 volta 50:50, Aiuto del pubblico e Telefono a un amico.","Quando tutte le squadre hanno risposto si passa da soli alla domanda successiva."]},
+ 2:{icon:"📺",name:"Domande sul trash italiano",rules:[R2.length+" domande sul trash italiano caricate dal Master tramite CSV; tutte le squadre rispondono dal telefono (20 secondi).","La squadra che risponde correttamente PER PRIMA vince +10 punti.","Quando tutti hanno risposto, il gioco avanza da solo."]},
+ 3:{icon:"🃏",name:"Memory delle coppie collegate",rules:[PAIRS.length*2+" carte, "+PAIRS.length+" coppie collegate, caricate dal Master tramite CSV.","Gioca una squadra alla volta: gira 2 carte dal proprio telefono.","Coppia trovata = +10 punti e rigiochi. Niente coppia = tocca alla squadra successiva."]},
  5:{icon:"🕵️",name:"Ti racconto un aneddoto e mi dirai chi sono",rules:["Gioco INDIVIDUALE: ognuno gioca dal proprio telefono scegliendo il proprio nome.",ANE.length+" aneddoti: per ognuno scegli chi è il protagonista tra tutti i partecipanti.","Risposta giusta = fino a 100 punti: più sei veloce, più punti prendi (min 50). Risposta sbagliata = 0, nessuna penalità.","Alla fine degli aneddoti: classifica finale con i punti."]},
  4:{icon:"🎵",name:"Sarabanda musicale",rules:["Il Master fa ascoltare una canzone e decide quando passare alla successiva.","Ogni squadra SCRIVE sul telefono il titolo della canzone e lo invia.","Titolo giusto = +10 punti; la squadra giusta più veloce prende +5 bonus.","Quando tutte le squadre hanno inviato, si verifica e si passa alla canzone successiva."]}
 };
@@ -674,13 +596,15 @@ function newTeams(n,names){
 function persistSession(){ try{ if(ROLE==="owner"&&S) localStorage.setItem("christmas_party_session_v1",JSON.stringify(S)); }catch(e){} }
 function selectedRoster(){ return (S.selectedPlayers||AVAILABLE_PLAYERS).slice(); }
 function setMode(m){
+  applyContentBanks(S.contentBanks||{});
   if(!m){ S.mode=null; S.phase="select"; changed(); return; }
-  S.mode=m; var roster=selectedRoster(); if(roster.length<2){toast("Seleziona almeno 2 partecipanti");return;}
+  S.mode=m; var roster=selectedRoster(); if(m==="quiz"&&(!R1.length||!R2.length||!PAIRS.length||!SONGS.length)){toast("Carica i CSV Milionario, Trash, Memory e Sarabanda prima di avviare il Quizzone");S.mode=null;S.phase="select";return;} if(m==="ane"&&!ANE.length){toast("Carica prima il CSV degli aneddoti");S.mode=null;S.phase="select";return;} if(roster.length<2){toast("Seleziona almeno 2 partecipanti");return;}
   var count=Math.max(2,Math.min(4,parseInt(S.teamCount,10)||4));
   S.participants=[];
   if(m==="ane"){
-    roster=roster.filter(function(name){return PLAYERS.indexOf(name)>=0;});
+    roster=roster.filter(function(name){return ANE.some(function(e){return e.who===name;});});
     if(roster.length<2){toast("Per Aneddoti seleziona almeno 2 nomi presenti nelle storie già caricate");S.mode=null;S.phase="select";return;}
+    PLAYERS=roster.slice();
     S.teams=roster.map(function(name,i){return {name:name,color:COLORS[i%COLORS.length],members:[name],life:{fifty:false,audience:false,phone:false}};});
     roster.forEach(function(name,i){S.participants.push({name:name,team:i,cid:null});});
   } else {
@@ -696,8 +620,8 @@ function hostInit(){
   var saved=null; try{ saved=JSON.parse(localStorage.getItem("christmas_party_session_v1")||"null"); }catch(e){}
   S=saved&&saved.room? saved : { phase:"select", mode:null, room:rid(5), teams:newTeams(4), ledger:{}, clients:{}, paused:false, pausedAt:0,
       baseUrl:"", netStatus:"wait", showTable:false, hideTitle:true, r1:null,r2:null,r3:null,r4:null,a:null, flash:-1, jumpOpen:false,
-      selectedPlayers:PLAYERS.slice(),teamCount:4,participants:[],started:false };
-  if(!S.selectedPlayers) S.selectedPlayers=AVAILABLE_PLAYERS.slice(); if(!S.teamCount) S.teamCount=4; if(!S.clients) S.clients={};
+      selectedPlayers:PLAYERS.slice(),teamCount:4,participants:[],started:false,contentBanks:{} };
+  applyContentBanks(S.contentBanks||{}); if(!S.selectedPlayers || S.selectedPlayers.some(function(n){return PLAYERS.indexOf(n)<0;})) S.selectedPlayers=AVAILABLE_PLAYERS.slice(); if(!S.teamCount) S.teamCount=4; if(!S.clients) S.clients={};
   if(location.protocol==="http:"||location.protocol==="https:") S.baseUrl=location.origin+location.pathname;
   Net.host(S.room,onClientMsg,function(st){ S.netStatus=st; renderHost(); });
   loadScript(CDN_QR,function(){ renderHost(); });
@@ -915,6 +839,8 @@ function go(phase){
 }
 function startGame(){
   if(S.phase!=="lobby") return;
+  if(S.mode==="quiz"&&(!R1.length||!R2.length||!PAIRS.length||!SONGS.length)){toast("Mancano i CSV dei giochi");return;}
+  if(S.mode==="ane"&&!ANE.length){toast("Manca il CSV Aneddoti");return;}
   if(!S.participants||S.participants.length<2){toast("Servono almeno 2 partecipanti");return;}
   S.started=true; persistSession(); Sound.init();
   S.teams.forEach(function(t,i){ t.name=clean(t.name)||(S.mode==="ane"?PLAYERS[i]:DEFAULT_TEAMS[i]); t.life={fifty:false,audience:false,phone:false}; });
@@ -948,7 +874,7 @@ function pub(){
   if(S.phase==="a"&&S.a){ var ra=S.a, rv=ra.stage==="reveal";
     o.a={idx:ra.idx,n:ANE.length,stage:ra.stage,q:ANE[ra.idx].txt,img:ANE[ra.idx].img||"",remain:ra.stage==="open"?Math.max(0,ra.deadline-(S.paused?S.pausedAt:now())):0,limit:A_TIME,
       answered:Object.keys(ra.answers).map(Number),correct:rv?aneIdx(ra.idx):-1,results:rv?ra.results:null}; }
-  if(S.phase==="r3"){ var r=S.r3; o.r3={turn:r.turn,found:r.found,done:r.done,msg:r.msg,busy:r.busy,
+  if(S.phase==="r3"){ var r=S.r3; o.r3={turn:r.turn,found:r.found,n:PAIRS.length,done:r.done,msg:r.msg,busy:r.busy,
       deck:r.deck.map(function(c){ var up=!!r.matched[c.cardId]||r.flipped.indexOf(c.cardId)>=0; return {cardId:c.cardId,up:up,matched:!!r.matched[c.cardId],miss:r.miss.indexOf(c.cardId)>=0,label:up?c.label:""}; })}; }
   if(S.phase==="r4"){ var s=S.r4, done=s.stage==="result";
     o.r4={idx:s.idx,n:SONGS.length,stage:s.stage,answered:Object.keys(s.answers).map(Number),
@@ -987,7 +913,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS</b> PARTY</div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.1.0)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button><button class="hbtn" data-a="skip">⏭</button>':'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
@@ -1008,10 +934,18 @@ function renderHost(){
   paint($("root"),hostHeader()+'<main>'+body+'</main>');
 }
 function hSelect(){
-  var roster=selectedRoster(), checks="";
-  AVAILABLE_PLAYERS.forEach(function(name){ var on=roster.indexOf(name)>=0; checks+='<label class="roster-item"><input type="checkbox" data-roster="'+esc(name)+'" '+(on?'checked':'')+'> '+esc(name)+'</label>'; });
-  return '<div class="panel"><h1 class="gold-title">🎄 Christmas Party Game 🎁</h1><p class="sub">Configura i partecipanti e poi scegli la modalità di gioco.</p>'+ 
-   '<div class="config-grid"><div><h3>👥 Partecipanti ('+roster.length+')</h3><div class="roster-grid">'+checks+'</div><div class="ctrl"><button class="btn btn-ghost btn-sm" data-a="allplayers">Tutti</button><button class="btn btn-ghost btn-sm" data-a="noneplayers">Nessuno</button><label class="btn btn-ghost btn-sm filebtn">Ripristina backup<input id="backupFile" type="file" accept=".json,application/json"></label><label class="btn btn-ghost btn-sm filebtn">Importa CSV<input id="playersCsv" type="file" accept=".csv,text/csv"></label></div><p class="sub">CSV: una colonna <code>nome</code> oppure <code>player_id,nome,cognome,attivo</code>.</p></div><div><h3>🎄 Numero squadre</h3><select id="teamCount" class="txtin"><option value="2" '+(S.teamCount===2?'selected':'')+'>2 squadre</option><option value="3" '+(S.teamCount===3?'selected':'')+'>3 squadre</option><option value="4" '+(S.teamCount===4?'selected':'')+'>4 squadre</option></select><p class="sub">Le squadre saranno estratte casualmente e distribuite in modo equilibrato all’avvio della configurazione.</p><h3>🎮 Scegli il gioco</h3><div class="modes"><button class="mode" data-a="mode" data-m="quiz"><div class="ic">🏆</div><div class="nm">Quizzone</div><div class="ds">Milionario, Trash, Memory e Sarabanda</div></button><button class="mode" data-a="mode" data-m="ane"><div class="ic">🕵️</div><div class="nm">Aneddoti</div><div class="ds">Indovina a chi appartiene ogni storia</div></button></div></div></div></div>';
+ var roster=selectedRoster(), checks="";
+ AVAILABLE_PLAYERS.forEach(function(name){var on=roster.indexOf(name)>=0;checks+='<label class="roster-item"><input type="checkbox" data-roster="'+esc(name)+'" '+(on?'checked':'')+'> '+esc(name)+'</label>';});
+ function upload(label,id,accept,detail){return '<div class="upload-row"><label class="btn btn-ghost btn-sm filebtn">'+label+'<input id="'+id+'" type="file" accept="'+accept+'"></label><span class="sub">'+detail+'</span></div>';}
+ var bankStatus=function(n){var b=S.contentBanks&&S.contentBanks[n];return '<span class="status '+(b&&b.length?'ok':'ko')+'">'+(b&&b.length?b.length+' righe':'non caricato')+'</span>';};
+ return '<div class="panel"><h1 class="gold-title">🎄 Christmas Party Game</h1><p class="sub">Carica i CSV da questa schermata. Nessuna domanda, canzone o aneddoto è incorporato nel codice.</p>'+ 
+ '<div class="config-grid"><div><h3>👥 Partecipanti ('+roster.length+')</h3><div class="roster-grid">'+checks+'</div><div class="ctrl"><button class="btn btn-ghost btn-sm" data-a="allplayers">Tutti</button><button class="btn btn-ghost btn-sm" data-a="noneplayers">Nessuno</button><label class="btn btn-ghost btn-sm filebtn">Importa giocatori CSV<input id="playersCsv" type="file" accept=".csv,text/csv"></label><label class="btn btn-ghost btn-sm filebtn">Ripristina backup<input id="backupFile" type="file" accept=".json,application/json"></label></div><p class="sub">CSV giocatori: player_id,nome,cognome,attivo. Massimo 24.</p>'+upload('🕵️ CSV Aneddoti','anecdotesCsv','.csv,text/csv','Facoltativo se giochi Aneddoti.')+'</div>'+
+ '<div><h3>🎄 Numero squadre</h3><select id="teamCount" class="txtin"><option value="2" '+(S.teamCount===2?'selected':'')+'>2 squadre</option><option value="3" '+(S.teamCount===3?'selected':'')+'>3 squadre</option><option value="4" '+(S.teamCount===4?'selected':'')+'>4 squadre</option></select><h3>📚 Contenuti dei giochi</h3><div class="bank-upload">'+
+ '<div><b>R1 · Milionario</b> '+bankStatus('milionario')+upload('Carica CSV Milionario','milionarioCsv','.csv,text/csv','Domanda, 4 opzioni, corretta 0–3.')+'</div>'+
+ '<div><b>R2 · Trash italiano</b> '+bankStatus('trash')+upload('Carica CSV Trash','trashCsv','.csv,text/csv','Domanda, 4 opzioni, corretta 0–3.')+'</div>'+
+ '<div><b>R3 · Memory</b> '+bankStatus('memory')+upload('Carica CSV Memory','memoryCsv','.csv,text/csv','Da 2 a 14 coppie (max 28 carte).')+'</div>'+
+ '<div><b>R4 · Sarabanda</b> '+bankStatus('sarabanda')+upload('Carica CSV Sarabanda','sarabandaCsv','.csv,text/csv','Titolo, artista e percorso MP3.')+'</div></div>'+
+ '<h3>🎮 Scegli il gioco</h3><div class="modes"><button class="mode" data-a="mode" data-m="quiz"><div class="ic">🏆</div><div class="nm">Quizzone</div><div class="ds">Milionario, Trash, Memory e Sarabanda</div></button><button class="mode" data-a="mode" data-m="ane"><div class="ic">🕵️</div><div class="nm">Aneddoti</div><div class="ds">Indovina a chi appartiene ogni storia</div></button></div></div></div></div>';
 }
 function devCount(i){ var d=0; for(var k in S.clients){ if(S.clients[k].team===i && now()-S.clients[k].last<OFFLINE_MS) d++; } return d; }
 function hLobby(){
@@ -1039,7 +973,8 @@ function hLobby(){
    '<div class="center mt"><button class="btn btn-ghost btn-sm" data-a="newdraw">🎲 RIESTRAI SQUADRE</button> <button class="btn btn-gold btn-big" data-a="start">▶ CONFERMA E INIZIA</button></div></div>';
 }
 function introHtml(n,owner){
-  var lis=""; INFO[n].rules.forEach(function(r){ lis+='<li>'+esc(r)+'</li>'; });
+  var rules=INFO[n].rules.slice(); if(n===1) rules[0]=R1.length+" domande caricate dal Master tramite CSV."; if(n===2) rules[0]=R2.length+" domande Trash caricate dal Master tramite CSV."; if(n===3) rules[0]=PAIRS.length*2+" carte, "+PAIRS.length+" coppie caricate dal Master tramite CSV."; if(n===5) rules[1]=ANE.length+" aneddoti: per ognuno scegli chi è il protagonista tra i partecipanti.";
+  var lis=""; rules.forEach(function(r){ lis+='<li>'+esc(r)+'</li>'; });
   return '<div class="panel intro"><div class="ic">'+INFO[n].icon+'</div><div class="rnum">'+(n===5?'GIOCO INDIVIDUALE':'ROUND '+n+' DI 4')+'</div><h2 class="gold-title" style="margin-top:8px">'+esc(INFO[n].name)+'</h2><ul>'+lis+'</ul>'+
     (owner?'<button class="btn btn-gold btn-big" data-a="round" data-n="'+n+'">'+(n===5?'INIZIA ▶':'INIZIA ROUND ▶')+'</button>':'<div class="msg wait">In attesa che l\'organizzatrice avvii il round…</div>')+'</div>';
 }
@@ -1050,7 +985,7 @@ function timerHtml(id,remain,limit,paused){
 function hQuiz(){
   var isR1=S.phase==="r1", r=isR1?S.r1:S.r2, bank=isR1?R1:R2, Q=bank[r.idx], limit=isR1?R1_TIME:R2_TIME;
   var ladder="";
-  if(isR1){ for(var lv=12;lv>=1;lv--) ladder+='<li class="'+(lv-1===r.idx?"cur":(lv-1<r.idx?"past":""))+'"><span class="lv">'+lv+'</span><span>'+(lv*10)+' pt</span></li>'; }
+  if(isR1){ for(var lv=R1.length;lv>=1;lv--) ladder+='<li class="'+(lv-1===r.idx?"cur":(lv-1<r.idx?"past":""))+'"><span class="lv">'+lv+'</span><span>'+(lv*10)+' pt</span></li>'; }
   var ans="";
   Q.a.forEach(function(txt,i){
     var cls="ans";
@@ -1072,7 +1007,7 @@ function hQuiz(){
     else status='<div class="msg '+(r.winner>=0?"ok":"ko")+'">'+(r.winner>=0?"⚡ Più veloce: "+esc(S.teams[r.winner].name)+" +10":"Nessuna squadra ha indovinato")+' · Risposta: '+esc(Q.a[Q.c])+'</div>';
     status+='<div class="ctrl"><span class="sub">'+(S.paused?"In pausa":"Avanzamento automatico…")+'</span><button class="btn btn-gold btn-sm" data-a="skip">AVANTI ▶</button></div>';
   }
-  var main='<section><div class="tline" style="margin:0 0 10px"><span>'+(isR1?"💰 Domanda "+(r.idx+1)+"/12 · fino a "+((r.idx+1)*10)+" pt":"📺 Trash "+(r.idx+1)+"/"+R2.length+" · +10 al più veloce")+'</span></div>'+
+  var main='<section><div class="tline" style="margin:0 0 10px"><span>'+(isR1?"💰 Domanda "+(r.idx+1)+"/"+R1.length+" · fino a "+((r.idx+1)*10)+" pt":"📺 Trash "+(r.idx+1)+"/"+R2.length+" · +10 al più veloce")+'</span></div>'+
     '<div class="qbox">'+esc(Q.q)+'</div><div class="answers">'+ans+'</div>'+status+'<div class="badges">'+badges+'</div></section>';
   return isR1?'<div class="r1"><ol class="ladder">'+ladder+'</ol>'+main+'</div>':'<div class="panel scene'+(Q.img?' bg-'+Q.img:'')+'">'+main+'</div>';
 }
@@ -1093,12 +1028,12 @@ function hAne(){
 function memGrid(deck,canFlip){
   var h=""; deck.forEach(function(c){
     var up=c.up, dis=!canFlip||up;
-    h+='<button class="mcard'+(up?" up":"")+(c.matched?" matched":"")+(c.miss?" miss":"")+'" data-a="flip" data-card="'+c.cardId+'"'+(dis?" disabled":"")+'><div class="in"><div class="face back"><span>31</span></div><div class="face front"><span>'+esc(c.label)+'</span></div></div></button>';
+    h+='<button class="mcard'+(up?" up":"")+(c.matched?" matched":"")+(c.miss?" miss":"")+'" data-a="flip" data-card="'+c.cardId+'"'+(dis?" disabled":"")+'><div class="in"><div class="face back"><span>🎄</span></div><div class="face front"><span>'+esc(c.label)+'</span></div></div></button>';
   }); return h;
 }
 function hMemory(){
   var p=pub().r3, t=S.teams[p.turn];
-  return '<div class="panel"><div class="mem-top"><div class="turn">'+(p.done?"🎉 Memory completato!":'TOCCA A: <b style="color:'+t.color+'">'+esc(t.name)+'</b>'+(teamOnline(p.turn)?"":' <span class="sub">(offline: puoi girare tu da qui o saltare ⏭)</span>'))+'</div><div class="mcount">Coppie '+p.found+' / 14</div></div>'+
+  return '<div class="panel"><div class="mem-top"><div class="turn">'+(p.done?"🎉 Memory completato!":'TOCCA A: <b style="color:'+t.color+'">'+esc(t.name)+'</b>'+(teamOnline(p.turn)?"":' <span class="sub">(offline: puoi girare tu da qui o saltare ⏭)</span>'))+'</div><div class="mcount">Coppie '+p.found+' / '+PAIRS.length+'</div></div>'+
     '<div class="msg '+(p.msg?p.msg.k:"info")+'">'+esc(p.msg?p.msg.t:"La squadra di turno gira 2 carte dal proprio telefono.")+'</div>'+
     '<div class="mem-grid">'+memGrid(p.deck,!p.busy&&!p.done)+'</div>'+(p.done?'<div class="msg ok">Si passa al Round 4 tra pochi secondi…</div>':'')+'</div>';
 }
@@ -1112,7 +1047,7 @@ function hSong(){
     else { rows+='<div class="sub-row"><span class="t" style="color:'+t.color+'">'+esc(t.name)+'</span><span class="a">'+(a?esc(a.text):"—")+'</span><span class="ms">'+(a?(a.ms/1000).toFixed(1)+"s":"")+(r.stage==="result"&&r.bonus===i?" ⚡+5":"")+'</span>'+
       (a?(r.stage==="review"?'<button class="tog'+(a.ok?" ok":"")+'" data-a="tog" data-t="'+i+'">'+(a.ok?"✓":"✗")+'</button>':'<span>'+(a.ok?"✅":"❌")+'</span>'):'<span></span>')+'</div>'; }
   });
-  var ctrl='<div class="audio-admin"><label class="btn btn-ghost btn-sm filebtn">🎵 Carica MP3 per questa manche<input id="songAudioFile" type="file" accept="audio/*,.mp3"></label><audio id="songAudio" controls preload="none" '+(s.file?'src=\"'+esc(s.file)+'\"':'')+' style="width:100%;margin-top:8px"></audio><p class="sub">Audio riprodotto solo sul PC Master; titolo e artista non vengono inviati ai telefoni.</p></div>';
+  var ctrl='<div class="audio-admin"><label class="btn btn-ghost btn-sm filebtn">🎵 Carica MP3 per questa manche<input id="songAudioFile" type="file" accept="audio/*,.mp3"></label><audio id="songAudio" controls preload="none" '+(s.file?'src=\"'+esc(s.file)+'\"':'')+' style="width:100%;margin-top:8px"></audio><p class="sub">Audio riprodotto solo sul PC Master. Nel CSV usa un percorso relativo, ad es. assets/audio/brano01.mp3; in alternativa seleziona un MP3 dal PC per la manche.</p></div>';
   if(r.stage==="open") ctrl+='<div class="msg info">▶ Fai partire la canzone '+(r.idx+1)+'. Decidi tu quando chiudere le risposte.</div><div class="ctrl"><button class="btn btn-gold" data-a="skip">CHIUDI RISPOSTE</button></div>'; 
   else if(r.stage==="review"){ ctrl='<div class="msg wait">Controllo automatico fatto: correggi con ✓/✗ se serve. Poi conferma i punti</div><div class="ctrl"><button class="btn btn-gold" data-a="skip">CONFERMA PUNTI</button></div>'; }
   else ctrl='<div class="msg ok">Era: “'+esc(s.t)+'” – '+esc(s.ar)+'</div><div class="ctrl"><button class="btn btn-gold btn-sm" data-a="skip">'+(r.idx>=SONGS.length-1?"🏆 PODIO":"PROSSIMA ▶")+'</button></div>';
@@ -1174,7 +1109,12 @@ document.addEventListener("change",function(e){
  if(el.id==="songAudioFile"&&el.files&&el.files[0]){ var audio=$("songAudio"); if(audio){ if(audio.dataset.objectUrl)URL.revokeObjectURL(audio.dataset.objectUrl); var u=URL.createObjectURL(el.files[0]); audio.src=u; audio.dataset.objectUrl=u; audio.play().catch(function(){toast("Premi play per avviare l'audio");}); } }
  if(el.hasAttribute("data-roster")){ var nm=el.getAttribute("data-roster"), a=selectedRoster(); if(el.checked&&a.indexOf(nm)<0)a.push(nm); if(!el.checked)a=a.filter(function(x){return x!==nm;}); S.selectedPlayers=a; persistSession(); }
  if(el.id==="backupFile"&&el.files&&el.files[0]){ var bf=el.files[0],br=new FileReader(); br.onload=function(){try{var restored=JSON.parse(String(br.result||""));if(!restored.room||!Array.isArray(restored.teams)||!restored.clients)throw Error("backup non valido");if(Net.peer){try{Net.peer.destroy();}catch(e){}} S=restored; if(!S.selectedPlayers)S.selectedPlayers=AVAILABLE_PLAYERS.slice(); if(!S.participants)S.participants=[]; persistSession(); Net.host(S.room,onClientMsg,function(st){S.netStatus=st;renderHost();}); renderHost(); broadcast(); toast("Backup ripristinato");}catch(err){toast("File backup non valido");}};br.readAsText(bf,"UTF-8"); }
- if(el.id==="playersCsv"&&el.files&&el.files[0]){ var f=el.files[0],rd=new FileReader(); rd.onload=function(){ var rows=String(rd.result||"").split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean), parsed=[]; rows.slice(1).forEach(function(line){var cells=line.split(",").map(function(x){return x.trim().replace(/^"|"$/g,"");}); if(cells.length>=4){if(cells[3].toLowerCase()==="false")return; parsed.push((cells[1]+" "+cells[2]).trim());}else if(cells[0])parsed.push(cells[0]);}); if(parsed.length){AVAILABLE_PLAYERS=Array.from(new Set(parsed)).slice(0,24); PLAYERS=AVAILABLE_PLAYERS.slice(); S.selectedPlayers=AVAILABLE_PLAYERS.slice(); changed(); toast("Caricati "+PLAYERS.length+" partecipanti");}else toast("CSV non riconosciuto"); }; rd.readAsText(f,"UTF-8"); }
+ if(el.id==="milionarioCsv") readBankFile(el,"milionario");
+ if(el.id==="trashCsv") readBankFile(el,"trash");
+ if(el.id==="memoryCsv") readBankFile(el,"memory");
+ if(el.id==="sarabandaCsv") readBankFile(el,"sarabanda");
+ if(el.id==="anecdotesCsv") readBankFile(el,"aneddoti");
+ if(el.id==="playersCsv") readBankFile(el,"players");
 });
 function exportSession(){ try{ var blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="christmas-party-backup-"+S.room+".json";a.click();URL.revokeObjectURL(a.href); }catch(e){toast("Backup non disponibile");} }
 
@@ -1288,7 +1228,7 @@ function pQuiz(){
 }
 function pMemory(){
   var r=C.s.r3; if(!r) return ""; var t=C.s.teams[r.turn], mine=r.turn===C.team;
-  return '<div class="p-mem"><div class="mem-top"><div class="turn">'+(r.done?"🎉 Completato!":(mine?'<b style="color:var(--ok2)">👉 TOCCA A VOI!</b>':'Tocca a <b style="color:'+t.color+'">'+esc(t.name)+'</b>'))+'</div><div class="mcount">'+r.found+'/14</div></div>'+
+  return '<div class="p-mem"><div class="mem-top"><div class="turn">'+(r.done?"🎉 Completato!":(mine?'<b style="color:var(--ok2)">👉 TOCCA A VOI!</b>':'Tocca a <b style="color:'+t.color+'">'+esc(t.name)+'</b>'))+'</div><div class="mcount">'+r.found+'/'+(r.n||14)+'</div></div>'+
     '<div class="msg '+(r.msg?r.msg.k:"info")+'">'+esc(r.msg?r.msg.t:(mine?"Gira 2 carte!":"Guarda e memorizza le carte…"))+'</div>'+
     '<div class="mem-grid">'+memGrid(r.deck,mine&&!r.busy&&!r.done&&!C.s.paused)+'</div></div>';
 }
@@ -1358,22 +1298,60 @@ function parseCSV(text){
  row.push(cell); if(row.length>1||row[0]!=="")rows.push(row); if(!rows.length)return [];
  var headers=rows.shift().map(function(x){return x.trim();}); return rows.filter(function(r){return r.some(function(x){return String(x).trim()!=="";});}).map(function(r){var o={};headers.forEach(function(h,i){o[h]=r[i]||"";});return o;});
 }
-function loadExternalBanks(){
- function get(file){return fetch("data/"+file,{cache:"no-store"}).then(function(r){if(!r.ok)throw Error(file);return r.text();}).then(parseCSV);}
- return Promise.all([get("milionario.csv"),get("trash.csv"),get("memory.csv"),get("sarabanda.csv"),get("aneddoti.csv"),get("partecipanti.csv")]).then(function(d){
-  if(d[0].length)R1=d[0].map(function(x){return {q:x.domanda,a:JSON.parse(x.risposte_json),c:parseInt(x.corretta,10),phone:x.aiuto_telefono||"",aud:JSON.parse(x.pubblico_json||"[]"),img:x.immagine||""};});
-  if(d[1].length)R2=d[1].map(function(x){return {q:x.domanda,a:JSON.parse(x.risposte_json),c:parseInt(x.corretta,10),img:x.immagine||""};});
-  if(d[2].length)PAIRS=d[2].map(function(x){return {pairId:x.id_coppia,a:x.carta_a,b:x.carta_b,link:x.collegamento};});
-  if(d[3].length)SONGS=d[3].map(function(x){return {t:x.titolo,ar:x.artista||"",file:x.file_audio||""};});
-  if(d[4].length)ANE=d[4].map(function(x){return {who:x.partecipante,txt:x.testo_aneddoto,img:x.immagine||""};}).filter(function(x){return x.txt;});
-  if(d[5].length){var roster=d[5].filter(function(x){return String(x.attivo).toLowerCase()!=="false";}).map(function(x){return [x.nome,x.cognome].filter(Boolean).join(" ").trim();}).filter(Boolean).slice(0,24); if(roster.length){PLAYERS=roster;AVAILABLE_PLAYERS=roster.slice();}}
- }).catch(function(e){console.warn("CSV esterni non caricati: uso i contenuti incorporati",e);});
+function applyContentBanks(b){
+ b=b||{};
+ if(Array.isArray(b.players)&&b.players.length){PLAYERS=b.players.slice(0,24);AVAILABLE_PLAYERS=PLAYERS.slice();}
+ R1=Array.isArray(b.milionario)?b.milionario:[];
+ R2=Array.isArray(b.trash)?b.trash:[];
+ PAIRS=Array.isArray(b.memory)?b.memory:[];
+ SONGS=Array.isArray(b.sarabanda)?b.sarabanda:[];
+ ANE=Array.isArray(b.aneddoti)?b.aneddoti:[];
+}
+function storeBank(name,rows){
+ if(!S.contentBanks) S.contentBanks={};
+ S.contentBanks[name]=rows; applyContentBanks(S.contentBanks); persistSession(); renderHost(); broadcast();
+}
+function csvQuestionRows(rows,kind){
+ return rows.map(function(x,i){
+  var a=[x.opzione_a,x.opzione_b,x.opzione_c,x.opzione_d].map(function(v){return String(v||'').trim();});
+  var c=Number(x.corretta);
+  if(!x.domanda||a.some(function(v){return !v;})||!Number.isInteger(c)||c<0||c>3) throw Error('Riga '+(i+2)+': domanda, quattro opzioni e corretta (0-3) obbligatorie');
+  if(kind==='milionario') return {q:x.domanda,a:a,c:c,phone:x.aiuto_telefono||'',aud:[x.pubblico_a,x.pubblico_b,x.pubblico_c,x.pubblico_d].map(function(v){return Number(v)||0;}),img:x.immagine||''};
+  return {q:x.domanda,a:a,c:c,img:x.immagine||''};
+ });
+}
+function readBankFile(input,name){
+ if(!input.files||!input.files[0]) return;
+ var file=input.files[0], reader=new FileReader();
+ reader.onload=function(){try{
+  var rows=parseCSV(String(reader.result||'')), out=[];
+  if(name==='players'){
+   out=rows.filter(function(x){return String(x.attivo||'true').toLowerCase()!=='false';}).map(function(x){return clean([x.nome||x.name,x.cognome].filter(Boolean).join(' '),50);}).filter(Boolean);
+   if(!out.length) throw Error('Nessun partecipante valido');
+   PLAYERS=Array.from(new Set(out)).slice(0,24); AVAILABLE_PLAYERS=PLAYERS.slice(); S.selectedPlayers=PLAYERS.slice();
+  } else if(name==='milionario'||name==='trash'){
+   out=csvQuestionRows(rows,name); if(!out.length) throw Error('Il CSV non contiene domande');
+   if(name==='milionario') R1=out; else R2=out;
+  } else if(name==='memory'){
+   out=rows.map(function(x){return {pairId:String(x.id_coppia||'').trim(),a:String(x.carta_a||'').trim(),b:String(x.carta_b||'').trim(),link:String(x.collegamento||'').trim()};}).filter(function(x){return x.pairId&&x.a&&x.b;});
+   if(!out.length) throw Error('Nessuna coppia valida'); if(out.length>14) throw Error('Massimo 14 coppie: 28 carte, per mantenere leggibile la griglia.');
+   if(out.length<2) throw Error('Servono almeno 2 coppie'); PAIRS=out;
+  } else if(name==='sarabanda'){
+   out=rows.map(function(x){return {t:String(x.titolo||'').trim(),ar:String(x.artista||'').trim(),file:String(x.file_audio||'').trim()};}).filter(function(x){return x.t;});
+   if(!out.length) throw Error('Nessuna canzone valida'); SONGS=out;
+  } else if(name==='aneddoti'){
+   out=rows.map(function(x){return {who:String(x.partecipante||'').trim(),txt:String(x.testo_aneddoto||'').trim(),img:String(x.immagine||'').trim()};}).filter(function(x){return x.who&&x.txt;});
+   if(!out.length) throw Error('Nessun aneddoto valido'); ANE=out;
+  }
+  if(!S.contentBanks) S.contentBanks={}; S.contentBanks[name]=out; persistSession(); renderHost(); broadcast(); toast('Caricati '+out.length+' elementi: '+name);
+ }catch(err){toast('CSV non valido: '+err.message); console.error(err);}};
+ reader.readAsText(file,'UTF-8'); input.value='';
 }
 function boot(){ /* hook di sola lettura per test */
  window.__g31={role:ROLE,get S(){return S;},get C(){return C;},R1:R1,R2:R2,PAIRS:PAIRS,SONGS:SONGS,buildDeck:buildDeck,titleMatch:titleMatch};
  if(ROLE==="owner") hostInit(); else playerInit();
 }
-loadExternalBanks().then(boot,boot);
+boot();
 })();
 </script>
 </body>
