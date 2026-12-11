@@ -520,7 +520,7 @@ document.addEventListener("pointerdown",function(){ Sound.init(); },{passive:tru
 /* ================= RETE (PeerJS, oppure BroadcastChannel per test locale) ================= */
 var Net = {
   mode:"peer", room:"", peer:null, conns:{}, bc:null, cid:"", onMsg:null, onStatus:null, retry:null,
-  statusCode:"wait", statusSince:0, lastError:"", retryCount:0, generation:0, openingTimer:null, retryTimer:null, reconnecting:false,
+  statusCode:"wait", statusSince:0, lastError:"", retryCount:0, generation:0, openingTimer:null, retryTimer:null, reconnecting:false, retryPeer:null,
   status:function(s,detail){
     this.statusCode=s;
     if(s==="ok"){ this.statusSince=0; this.retryCount=0; this.lastError=""; }
@@ -573,8 +573,11 @@ var Net = {
     });
     p.on("disconnected",function(){
       if(gen!==self.generation || self.peer!==p) return;
-      self.status("wait","WebSocket interrotto: tentativo di riconnessione");
-      self.reconnectHostPeer(p,gen);
+      self.status("wait","WebSocket interrotto: ripristino del collegamento");
+      // PeerJS può aver già distrutto il Peer in seguito a un errore del socket.
+      // Un Peer distrutto non può essere recuperato con reconnect(): va ricreato.
+      if(p.destroyed) self.restartHostPeer(p,gen,"PeerJS ha chiuso il Peer dopo la disconnessione");
+      else self.reconnectHostPeer(p,gen);
     });
     p.on("error",function(err){
       if(gen!==self.generation || self.peer!==p) return;
@@ -583,9 +586,27 @@ var Net = {
       if(type==="unavailable-id"){
         self.scheduleHostRetry(gen,true,5000);
       } else if(type==="network"||type==="server-error"||type==="socket-error"||type==="socket-closed"){
-        self.reconnectHostPeer(p,gen);
+        // Questi errori sono trattati da PeerJS come errori del trasporto/server:
+        // il Peer può essere già distrutto quando arriva l'evento. Non chiamare
+        // reconnect() su un Peer distrutto: attendere e crearne uno nuovo.
+        self.restartHostPeer(p,gen,"PeerJS "+type+": "+msg);
       }
     });
+  },
+  restartHostPeer:function(p,gen,detail){
+    var self=this;
+    if(gen!==self.generation || self.peer!==p) return;
+    if(self.retryTimer && self.retryPeer===p) return;
+    clearTimeout(self.retryTimer); clearTimeout(self.openingTimer);
+    self.openingTimer=null; self.reconnecting=false; self.retryPeer=p;
+    self.retryCount++;
+    var delay=Math.min(30000,3000*Math.pow(2,Math.min(self.retryCount-1,3)));
+    self.status("wait",(detail||"Connessione PeerJS da ripristinare")+" · nuovo Peer tra "+Math.ceil(delay/1000)+"s (tentativo "+self.retryCount+")");
+    self.retryTimer=setTimeout(function(){
+      if(gen!==self.generation || self.peer!==p) return;
+      self.retryPeer=null;
+      self.createHostPeer(gen);
+    },delay);
   },
   reconnectHostPeer:function(p,gen){
     var self=this;
@@ -1002,7 +1023,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.2)</span></div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.3)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button>'+(p==="r5"?"":'<button class="hbtn" data-a="skip">⏭</button>'):'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
