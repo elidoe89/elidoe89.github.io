@@ -549,8 +549,11 @@ var Net = {
     var self=this;
     if(gen!==self.generation) return;
     self.clearTimers();
-    try{ if(self.peer && !self.peer.destroyed) self.peer.destroy(); }catch(e){}
-    self.peer=null; self.reconnecting=false;
+    // Scollega prima il vecchio Peer: eventuali eventi emessi da destroy()
+    // non devono avviare un secondo ciclo di riconnessione.
+    var oldPeer=self.peer; self.peer=null; self.retryPeer=null;
+    try{ if(oldPeer && !oldPeer.destroyed) oldPeer.destroy(); }catch(e){}
+    self.reconnecting=false;
     self.status("wait","Connessione al server PeerJS (tentativo "+(self.retryCount+1)+")");
     var p;
     try{ p=new window.Peer(PEER_PREFIX+self.room,{debug:3}); self.peer=p; }
@@ -563,6 +566,7 @@ var Net = {
     p.on("open",function(id){
       if(gen!==self.generation || self.peer!==p) return;
       clearTimeout(self.openingTimer); self.openingTimer=null;
+      self.reconnecting=false; self.retryPeer=null;
       self.status("ok","Stanza registrata sul server PeerJS · "+id);
     });
     p.on("connection",function(conn){
@@ -573,67 +577,51 @@ var Net = {
     });
     p.on("disconnected",function(){
       if(gen!==self.generation || self.peer!==p) return;
-      self.status("wait","WebSocket interrotto: ripristino del collegamento");
-      // PeerJS può aver già distrutto il Peer in seguito a un errore del socket.
-      // Un Peer distrutto non può essere recuperato con reconnect(): va ricreato.
-      if(p.destroyed) self.restartHostPeer(p,gen,"PeerJS ha chiuso il Peer dopo la disconnessione");
-      else self.reconnectHostPeer(p,gen);
+      // Unico percorso di recupero: non usare p.reconnect() in parallelo
+      // alla ricreazione del Peer. PeerJS può emettere anche error subito dopo.
+      self.restartHostPeer(p,gen,"WebSocket disconnesso dal server PeerJS");
     });
     p.on("error",function(err){
       if(gen!==self.generation || self.peer!==p) return;
       var type=err&&err.type?err.type:"peer-error", msg=err&&err.message?err.message:type;
       self.status("ko","PeerJS "+type+": "+msg);
       if(type==="unavailable-id"){
-        self.scheduleHostRetry(gen,true,5000);
+        self.restartHostPeer(p,gen,"ID stanza temporaneamente non disponibile: "+msg,5000);
       } else if(type==="network"||type==="server-error"||type==="socket-error"||type==="socket-closed"){
-        // Questi errori sono trattati da PeerJS come errori del trasporto/server:
-        // il Peer può essere già distrutto quando arriva l'evento. Non chiamare
-        // reconnect() su un Peer distrutto: attendere e crearne uno nuovo.
         self.restartHostPeer(p,gen,"PeerJS "+type+": "+msg);
       }
     });
   },
-  restartHostPeer:function(p,gen,detail){
+  restartHostPeer:function(p,gen,detail,forcedDelay){
     var self=this;
     if(gen!==self.generation || self.peer!==p) return;
-    if(self.retryTimer && self.retryPeer===p) return;
-    clearTimeout(self.retryTimer); clearTimeout(self.openingTimer);
-    self.openingTimer=null; self.reconnecting=false; self.retryPeer=p;
+    // Error e disconnected possono arrivare in sequenza: il primo evento
+    // pianifica il retry; tutti gli altri vengono assorbiti dallo stesso timer.
+    if(self.retryTimer) return;
+    clearTimeout(self.openingTimer); self.openingTimer=null;
+    self.reconnecting=false; self.retryPeer=p;
     self.retryCount++;
-    var delay=Math.min(30000,3000*Math.pow(2,Math.min(self.retryCount-1,3)));
-    self.status("wait",(detail||"Connessione PeerJS da ripristinare")+" · nuovo Peer tra "+Math.ceil(delay/1000)+"s (tentativo "+self.retryCount+")");
+    var delay=forcedDelay||Math.min(30000,3000*Math.pow(2,Math.min(self.retryCount-1,3)));
+    self.status("wait",(detail||"Connessione PeerJS da ripristinare")+" · nuova registrazione tra "+Math.ceil(delay/1000)+"s (tentativo "+self.retryCount+")");
     self.retryTimer=setTimeout(function(){
       if(gen!==self.generation || self.peer!==p) return;
-      self.retryPeer=null;
+      self.retryTimer=null; self.retryPeer=null;
+      // createHostPeer distrugge il vecchio oggetto soltanto qui, dopo il backoff.
       self.createHostPeer(gen);
     },delay);
   },
-  reconnectHostPeer:function(p,gen){
-    var self=this;
-    if(gen!==self.generation || self.peer!==p || self.reconnecting || p.destroyed) return;
-    self.reconnecting=true; self.retryCount++;
-    var delay=Math.min(30000,2000*Math.pow(2,Math.min(self.retryCount-1,4)));
-    self.status("wait","Riconnessione WebSocket tra "+Math.ceil(delay/1000)+"s (tentativo "+self.retryCount+")");
-    clearTimeout(self.retryTimer);
-    self.retryTimer=setTimeout(function(){
-      if(gen!==self.generation || self.peer!==p) return;
-      self.reconnecting=false;
-      try{ if(p.disconnected&&!p.destroyed) p.reconnect(); else if(!p.destroyed) self.status("wait","PeerJS ancora attivo, attendo la conferma del server"); }
-      catch(e){ self.status("ko","Riconnessione fallita: "+(e.message||e)); self.scheduleHostRetry(gen,true); }
-      self.openingTimer=setTimeout(function(){
-        if(gen===self.generation && self.peer===p && self.statusCode!=="ok") self.scheduleHostRetry(gen,true);
-      },15000);
-    },delay);
-  },
   scheduleHostRetry:function(gen,destroyPeer,forcedDelay){
-    var self=this; if(gen!==self.generation) return;
-    self.retryCount++; var delay=forcedDelay||Math.min(30000,3000*Math.pow(2,Math.min(self.retryCount-1,3)));
+    var self=this; if(gen!==self.generation || self.retryTimer) return;
+    var p=self.peer;
+    self.retryCount++;
+    var delay=forcedDelay||Math.min(30000,3000*Math.pow(2,Math.min(self.retryCount-1,3)));
+    self.retryPeer=p;
     self.status("wait","Nuovo tentativo di registrazione tra "+Math.ceil(delay/1000)+"s (tentativo "+self.retryCount+")");
-    clearTimeout(self.retryTimer);
+    clearTimeout(self.openingTimer); self.openingTimer=null;
     self.retryTimer=setTimeout(function(){
       if(gen!==self.generation) return;
-      if(destroyPeer || !self.peer || self.peer.destroyed) self.createHostPeer(gen);
-      else self.reconnectHostPeer(self.peer,gen);
+      self.retryTimer=null; self.retryPeer=null;
+      self.createHostPeer(gen);
     },delay);
   },
   send:function(cid,msg){
@@ -1023,7 +1011,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.3)</span></div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.4)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button>'+(p==="r5"?"":'<button class="hbtn" data-a="skip">⏭</button>'):'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
