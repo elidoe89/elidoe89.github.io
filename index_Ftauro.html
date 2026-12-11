@@ -303,7 +303,7 @@ table.rank td.tot{font-weight:900;color:var(--gold)}
 .tarot-reveal{animation:tarotReveal .8s ease both;transform-origin:center}
 @keyframes tarotReveal{0%{opacity:0;transform:rotateY(90deg) scale(.8)}100%{opacity:1;transform:rotateY(0) scale(1)}}
 .tarot-face{max-width:260px;margin:10px auto;padding:16px;border:2px solid #c9a65e;border-radius:16px;background:linear-gradient(145deg,#3c2453,#100c1d);text-align:center;box-shadow:0 0 30px #a17be755}
-.tarot-face .symbol{font-size:4rem}.tarot-face h2{color:#f0d18a;margin:8px 0}.brave-challenge{border:1px solid #b99458;border-radius:14px;padding:16px;background:#100d1cdd;margin:14px 0;text-align:left}
+.tarot-face .symbol{font-size:4rem}.tarot-face h2{color:#f0d18a;margin:8px 0}.tarot-art{display:block;width:min(100%,240px);aspect-ratio:1/1;object-fit:cover;margin:0 auto 10px;border:2px solid #c9a65e;border-radius:8px;image-rendering:pixelated;box-shadow:0 6px 18px #0009}.brave-challenge{border:1px solid #b99458;border-radius:14px;padding:16px;background:#100d1cdd;margin:14px 0;text-align:left}
 .brave-meta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.brave-meta span{padding:7px 12px;border:1px solid #9c7a3d;border-radius:999px;background:#241a31}
 @media(max-width:600px){.tarot-scene{padding:12px}.tarot-table{gap:6px}.tarot-card{min-height:104px;font-size:1.45rem}.tarot-card small{font-size:.52rem}}
 </style>
@@ -364,7 +364,7 @@ var INFO = {
  3:{icon:"🃏",name:"Memory delle coppie collegate",rules:[PAIRS.length*2+" carte, "+PAIRS.length+" coppie collegate, caricate dal Master tramite CSV.","Gioca una squadra alla volta: gira 2 carte dal proprio telefono.","Coppia trovata = +10 punti e rigiochi. Niente coppia = tocca alla squadra successiva."]},
  5:{icon:"🕵️",name:"Ti racconto un aneddoto e mi dirai chi sono",rules:["Gioco INDIVIDUALE: ognuno gioca dal proprio telefono scegliendo il proprio nome.",ANE.length+" aneddoti: per ognuno scegli chi è il protagonista tra tutti i partecipanti.","Risposta giusta = fino a 100 punti: più sei veloce, più punti prendi (min 50). Risposta sbagliata = 0, nessuna penalità.","Alla fine degli aneddoti: classifica finale con i punti."]},
  4:{icon:"🎵",name:"Sarabanda musicale",rules:["Il Master fa ascoltare una canzone e decide quando passare alla successiva.","Ogni squadra SCRIVE sul telefono il titolo della canzone e lo invia.","Titolo giusto = +10 punti; la squadra giusta più veloce prende +5 bonus.","Quando tutte le squadre hanno inviato, si verifica e si passa alla canzone successiva."]},
- 6:{icon:"🔥",name:"Only the Brave",rules:["10 tarocchi coperti: un componente della squadra di turno ne pesca uno dal proprio telefono.","La sfera di cristallo rivela la carta e la prova da affrontare.","Ogni prova indica quanti membri devono partecipare e il tempo massimo.","Il Master avvia il timer e, allo scadere, convalida il risultato: +100 punti se superata, −50 se fallita.","Dopo ogni prova le carte vengono rimescolate e passa alla squadra successiva. Il Master decide quando terminare."]}
+ 6:{icon:"🔥",name:"Only the Brave",rules:["Ci sono 22 prove diverse, una per ogni Arcano Maggiore: a ogni turno vengono mescolate e mostrate 10 carte coperte, tra cui un componente della squadra pesca dal proprio telefono.","La sfera di cristallo rivela la carta e la prova da affrontare.","Ogni prova indica quanti membri devono partecipare e il tempo massimo.","Il Master avvia il timer e, allo scadere, convalida il risultato: +100 punti se superata, −50 se fallita.","Dopo ogni prova le carte vengono rimescolate per la squadra successiva. Prima di avviare il timer è possibile rifiutare una carta e pescarne una nuova. Il Master decide quando terminare."]}
 };
 var STEP_OF = {select:0,lobby:0,r1intro:1,r1:1,r2intro:2,r2:2,r3intro:3,r3:3,r4intro:4,r4:4,r5intro:5,r5:5,aintro:5,a:5,podium:6};
 var JUMPS_Q = [["lobby","⚙️ Setup"],["r1intro","R1 intro"],["r1","▶ R1 Milionario"],["r2intro","R2 intro"],["r2","▶ R2 Trash"],["r3intro","R3 intro"],["r3","▶ R3 Memory"],["r4intro","R4 intro"],["r4","▶ R4 Sarabanda"],["r5intro","R5 intro"],["r5","🔥 Only the Brave"],["podium","🏆 Classifica"]];
@@ -677,7 +677,7 @@ function selectedRoster(){ return (S.selectedPlayers||AVAILABLE_PLAYERS).slice()
 function setMode(m){
   applyContentBanks(S.contentBanks||{});
   if(!m){ S.mode=null; S.phase="select"; changed(); return; }
-  S.mode=m; var roster=selectedRoster(); if(m==="quiz"&&(!R1.length||!R2.length||!PAIRS.length||!SONGS.length)){toast("Carica i CSV Milionario, Trash, Memory e Sarabanda prima di avviare il Quizzone");S.mode=null;S.phase="select";return;} if(m==="ane"&&!ANE.length){toast("Carica prima il CSV degli aneddoti");S.mode=null;S.phase="select";return;} if(m==="brave"&&BRAVE.length!==10){toast("Only the Brave richiede un CSV con esattamente 10 prove valide");S.mode=null;S.phase="select";return;} if(roster.length<2){toast("Seleziona almeno 2 partecipanti");return;}
+  S.mode=m; var roster=selectedRoster(); if(m==="quiz"&&(!R1.length||!R2.length||!PAIRS.length||!SONGS.length)){toast("Carica i CSV Milionario, Trash, Memory e Sarabanda prima di avviare il Quizzone");S.mode=null;S.phase="select";return;} if(m==="ane"&&!ANE.length){toast("Carica prima il CSV degli aneddoti");S.mode=null;S.phase="select";return;} if(m==="brave"&&BRAVE.length!==22){toast("Only the Brave richiede un CSV con tutte le 22 prove degli Arcani Maggiori");S.mode=null;S.phase="select";return;} if(roster.length<2){toast("Seleziona almeno 2 partecipanti");return;}
   var count=Math.max(2,Math.min(4,parseInt(S.teamCount,10)||4));
   S.participants=[];
   if(m==="ane"){
@@ -745,7 +745,9 @@ function onClientMsg(cid,m){
     case "life": if(t>=0) r1Life(t,m.kind,m.q); return;
     case "flip": if(t>=0 && S.phase==="r3" && S.r3 && S.r3.turn===t) r3Flip(m.cardId); return;
     case "song": if(t>=0) r4Submit(t,m); return;
-    case "bravedraw": if(t>=0) braveDraw(t,cid); return;
+    case "bravedraw": if(t>=0) braveDraw(t,cid,m.slot); return;
+    case "bravereshuffle": if(t>=0) braveReshuffle(t); return;
+    case "bravefinish": if(t>=0&&S.r5&&S.r5.turn===t) braveFinish(); return;
   }
 }
 /* ---- round 1 & 2 (quiz simultaneo) ---- */
@@ -867,14 +869,17 @@ function r4Next(){
   if(r.idx>=SONGS.length-1){ go("podium"); return; }
   r.idx++; openSong(); changed();
 }
-/* ---- R5 Only the Brave ---- */
-function openBrave(){ S.r5={turn:0,deck:shuffle(BRAVE.map(function(x,i){return i;})),drawn:null,stage:"draw",startAt:0,deadline:0,round:0,history:[],ended:false}; }
-function braveDraw(team,cid){ var r=S.r5; if(S.phase!=="r5"||!r||r.stage!=="draw"||r.ended||S.paused||team!==r.turn||r.drawn!==null) return; var idx=r.deck.pop(); if(idx===undefined){r.deck=shuffle(BRAVE.map(function(x,i){return i;}));idx=r.deck.pop();} r.drawn=idx; r.stage="reveal"; r.round++; r.drawCid=cid; changed(); }
-function braveStart(){ var r=S.r5; if(!r||r.stage!=="reveal"||r.ended) return; var c=BRAVE[r.drawn]; r.stage="running"; r.startAt=now(); r.deadline=now()+c.seconds*1000; changed(); }
+/* ---- R5 Only the Brave: 22 Arcani Maggiori, 10 carte per turno ---- */
+function braveShuffleTen(){ return shuffle(BRAVE.map(function(x,i){return i;})).slice(0,10); }
+function openBrave(){ S.r5={turn:0,visible:braveShuffleTen(),drawn:null,stage:"draw",startAt:0,deadline:0,round:0,history:[],ended:false}; }
+function braveDraw(team,cid,slot){ var r=S.r5; if(S.phase!=="r5"||!r||r.stage!=="draw"||r.ended||S.paused||team!==r.turn) return; slot=parseInt(slot,10); if(!Number.isInteger(slot)||slot<0||slot>=10) return; var idx=r.visible[slot]; if(!Number.isInteger(idx)||!BRAVE[idx]) return; r.drawn=idx; r.stage="reveal"; r.drawCid=cid; changed(); }
+function braveReshuffle(team){ var r=S.r5; if(!r||r.stage!=="reveal"||r.ended||S.paused||team!==r.turn) return; r.visible=braveShuffleTen(); r.drawn=null; r.stage="draw"; r.startAt=0; r.deadline=0; changed(); }
+function braveStart(){ var r=S.r5; if(!r||r.stage!=="reveal"||r.ended||S.paused) return; var c=BRAVE[r.drawn]; if(!c)return; r.stage="running"; r.round++; r.startAt=now(); r.deadline=now()+c.seconds*1000; changed(); }
+function braveFinish(){ var r=S.r5; if(!r||r.stage!=="running"||r.ended) return; r.stage="expired"; r.finishedEarly=true; r.deadline=now(); changed(); }
 function braveValidate(ok){ var r=S.r5; if(!r||(r.stage!=="running"&&r.stage!=="expired")) return; var t=r.turn, points=ok?100:-50; award("r5:"+r.round,5,t,points); r.history.push({team:t,card:r.drawn,ok:!!ok,points:points}); r.stage="result"; r.resultOk=!!ok; r.stageAt=now(); changed(); }
-function braveNext(){ var r=S.r5; if(!r||r.stage!=="result") return; r.turn=(r.turn+1)%S.teams.length; r.deck=shuffle(BRAVE.map(function(x,i){return i;})); r.drawn=null; r.stage="draw"; r.startAt=0;r.deadline=0; changed(); }
+function braveNext(){ var r=S.r5; if(!r||r.stage!=="result") return; r.turn=(r.turn+1)%S.teams.length; r.visible=braveShuffleTen(); r.drawn=null; r.stage="draw"; r.startAt=0;r.deadline=0;r.finishedEarly=false; changed(); }
 function braveStop(){ if(!S.r5)return; S.r5.ended=true; S.r5.stage="ended"; go("podium"); }
-function bravePublic(){ var r=S.r5;if(!r)return null;var c=r.drawn===null?null:BRAVE[r.drawn];return {turn:r.turn,stage:r.stage,round:r.round,ended:r.ended,drawn:r.drawn,deckCount:r.deck.length,card:c?{tarocco:c.tarocco,simbolo:c.simbolo,prova:c.prova,seconds:c.seconds,players:c.players}:null,remain:r.stage==="running"?Math.max(0,r.deadline-(S.paused?S.pausedAt:now())):0,limit:c?c.seconds*1000:0,history:r.history,resultOk:r.resultOk};}
+function bravePublic(){ var r=S.r5;if(!r)return null;var c=r.drawn===null?null:BRAVE[r.drawn];return {turn:r.turn,stage:r.stage,round:r.round,ended:r.ended,drawn:r.drawn,visibleCount:r.visible?r.visible.length:0,card:c?{idArcano:c.idArcano,tarocco:c.tarocco,prova:c.prova,seconds:c.seconds,players:c.players}:null,remain:r.stage==="running"?Math.max(0,r.deadline-(S.paused?S.pausedAt:now())):0,limit:c?c.seconds*1000:0,history:r.history,resultOk:r.resultOk,finishedEarly:!!r.finishedEarly};}
 /* ---- motore a stati (avanzamento automatico) ---- */
 function hostTick(){
   var waitEl=$("peerWaitElapsed"); if(waitEl&&Net.statusSince) waitEl.textContent=Math.max(0,Math.floor((Date.now()-Net.statusSince)/1000));
@@ -935,7 +940,7 @@ function startGame(){
     return;
   }
   if(S.mode==="quiz"&&(!R1.length||!R2.length||!PAIRS.length||!SONGS.length)){toast("Mancano i CSV dei giochi");return;}
-  if(S.mode==="ane"&&!ANE.length){toast("Manca il CSV Aneddoti");return;} if(S.mode==="brave"&&BRAVE.length!==10){toast("Manca il CSV Only the Brave (10 prove)");return;}
+  if(S.mode==="ane"&&!ANE.length){toast("Manca il CSV Aneddoti");return;} if(S.mode==="brave"&&BRAVE.length!==22){toast("Manca il CSV Only the Brave (22 Arcani Maggiori)");return;}
   if(!S.participants||S.participants.length<2){toast("Servono almeno 2 partecipanti");return;}
   S.started=true; persistSession(); Sound.init();
   S.teams.forEach(function(t,i){ t.name=clean(t.name)||(S.mode==="ane"?PLAYERS[i]:DEFAULT_TEAMS[i]); t.life={fifty:false,audience:false,phone:false}; });
@@ -1011,7 +1016,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.4)</span></div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.5)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button>'+(p==="r5"?"":'<button class="hbtn" data-a="skip">⏭</button>'):'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
@@ -1047,7 +1052,7 @@ function hSelect(){
  '<div><b>R2 · Trash italiano</b> '+bankStatus('trash')+upload('Carica CSV Trash','trashCsv','.csv,text/csv','Domanda, 4 opzioni, corretta 0–3.')+'</div>'+
  '<div><b>R3 · Memory</b> '+bankStatus('memory')+upload('Carica CSV Memory','memoryCsv','.csv,text/csv','Da 2 a 14 coppie (max 28 carte).')+'</div>'+
  '<div><b>R4 · Sarabanda</b> '+bankStatus('sarabanda')+upload('Carica CSV Sarabanda','sarabandaCsv','.csv,text/csv','Titolo, artista e percorso MP3.')+'</div>'+
- '<div><b>R5 · Only the Brave</b> '+bankStatus('onlybrave')+upload('Carica CSV Only the Brave','onlybraveCsv','.csv,text/csv','Esattamente 10 tarocchi/prove.')+'</div></div>'+ 
+ '<div><b>R5 · Only the Brave</b> '+bankStatus('onlybrave')+upload('Carica CSV Only the Brave','onlybraveCsv','.csv,text/csv','22 Arcani Maggiori: ID, prova, tempo e partecipanti.')+'</div></div>'+ 
  '<h3>🎮 Scegli il gioco</h3><div class="modes"><button class="mode" data-a="mode" data-m="quiz"><div class="ic">🏆</div><div class="nm">Quizzone</div><div class="ds">Milionario, Trash, Memory e Sarabanda</div></button><button class="mode" data-a="mode" data-m="ane"><div class="ic">🕵️</div><div class="nm">Aneddoti</div><div class="ds">Indovina a chi appartiene ogni storia</div></button><button class="mode" data-a="mode" data-m="brave"><div class="ic">🔥</div><div class="nm">Only the Brave</div><div class="ds">Pesca un tarocco e affronta la prova</div></button></div></div></div></div>';
 }
 function devCount(i){ var d=0; for(var k in S.clients){ if(S.clients[k].team===i && now()-S.clients[k].last<OFFLINE_MS) d++; } return d; }
@@ -1154,6 +1159,16 @@ function resolveSongAudioUrl(path){
     return new URL(value.replace(/^\/+/,""),pageBase).href;
   } catch(e) { return value; }
 }
+function resolveTarotImage(idArcano){
+  var id=String(idArcano||"").trim();
+  if(!/^ARC(?:0[0-9]|1[0-9]|2[01])$/.test(id)) return "";
+  return resolveSongAudioUrl("assets/tarocchi/"+id+".png");
+}
+function tarotFaceHtml(card){
+  if(!card) return "";
+  var src=resolveTarotImage(card.idArcano);
+  return '<div class="tarot-face tarot-reveal">'+(src?'<img class="tarot-art" src="'+esc(src)+'" alt="'+esc(card.tarocco)+'">':'')+'<h2>'+esc(card.tarocco)+'</h2><small>ARCANO RIVELATO</small></div>';
+}
 function hSong(){
   var r=S.r4, s=SONGS[r.idx];
   var songAudioUrl=resolveSongAudioUrl(s.file);
@@ -1173,29 +1188,30 @@ function hSong(){
     '<div class="song-card"><div class="eq"><i></i><i></i><i></i><i></i><i></i></div><div class="lbl">SOLO PER TE (OWNER)</div>'+title+'</div>'+ctrl+rows+'</div>';
 }
 function hBrave(){
- var r=S.r5, team=S.teams[r.turn], card=r.drawn===null?null:BRAVE[r.drawn], out='<div class="tarot-scene"><div class="center"><div class="rnum">🔥 ROUND 5 · ONLY THE BRAVE</div><h1 class="gold-title">Il destino è nelle carte</h1><p class="sub">Turno di <b style="color:'+team.color+'">'+esc(team.name)+'</b> · Prova '+(r.round||0)+'</p></div>';
- if(r.stage==="draw") out+='<div class="crystal">🔮</div><p class="center">In attesa che un componente della squadra peschi una carta dal proprio telefono.</p><div class="tarot-table">'+Array.from({length:10},function(_,i){return '<div class="tarot-card" style="cursor:default"><span>✦</span><small>ARCANO '+(i+1)+'</small></div>';}).join('')+'</div><div class="msg info">Carte disponibili: '+r.deck.length+'/10</div>';
- else if(card){ out+='<div class="crystal">🔮</div><div class="tarot-face tarot-reveal"><div class="symbol">'+esc(card.simbolo)+'</div><h2>'+esc(card.tarocco)+'</h2><small>ARCANO RIVELATO</small></div><div class="brave-challenge"><h2>🔥 La prova</h2><p>'+esc(card.prova)+'</p><div class="brave-meta"><span>⏱ '+card.seconds+' secondi</span><span>👥 '+card.players+' partecipanti</span><span>🎯 +100 / −50 punti</span></div></div>';
-  if(r.stage==="reveal") out+='<div class="msg info">La squadra deve prepararsi. Avvia il timer quando è pronta.</div><div class="ctrl"><button class="btn btn-gold btn-big" data-a="bravestart">▶ AVVIA LA PROVA</button></div>';
-  else if(r.stage==="running") out+=timerHtml('braveTimer',Math.max(0,r.deadline-(S.paused?S.pausedAt:now())),card.seconds*1000,S.paused)+'<div class="msg info">Prova in corso… Al termine il Master convalida il risultato.</div>';
-  else if(r.stage==="expired") out+='<div class="msg ko">⏱ TEMPO SCADUTO</div>';
+ var r=S.r5, team=S.teams[r.turn], card=r.drawn===null?null:BRAVE[r.drawn], out='<div class="tarot-scene"><div class="center"><div class="rnum">🔥 ROUND 5 · ONLY THE BRAVE</div><h1 class="gold-title">Il destino è nelle carte</h1><p class="sub">Turno di <b style="color:'+team.color+'">'+esc(team.name)+'</b> · Prova '+(r.round||0)+'</p><p class="msg info">Esistono 22 prove diverse: a ogni turno vengono mescolate e mostrate 10 carte casuali.</p></div>';
+ if(r.stage==="draw") out+='<div class="crystal">🔮</div><p class="center">In attesa che un componente della squadra peschi una carta dal proprio telefono.</p><div class="tarot-table">'+Array.from({length:10},function(_,i){return '<div class="tarot-card" style="cursor:default"><span>✦</span><small>CARTA '+(i+1)+'</small></div>';}).join('')+'</div><div class="msg info">10 carte coperte · 22 Arcani Maggiori nel mazzo</div>';
+ else if(card){ out+='<div class="crystal">🔮</div>'+tarotFaceHtml(card)+'<div class="brave-challenge"><h2>🔥 La prova</h2><p>'+esc(card.prova)+'</p><div class="brave-meta"><span>⏱ '+card.seconds+' secondi</span><span>👥 '+card.players+' partecipanti</span><span>🎯 +100 / −50 punti</span></div></div>';
+  if(r.stage==="reveal") out+='<div class="msg info">La squadra può tenere questa carta oppure pescarne una nuova dal proprio telefono. Il timer parte solo quando il Master avvia la prova.</div><div class="ctrl"><button class="btn btn-gold btn-big" data-a="bravestart">▶ AVVIA LA PROVA</button></div>';
+  else if(r.stage==="running") out+=timerHtml('braveTimer',Math.max(0,r.deadline-(S.paused?S.pausedAt:now())),card.seconds*1000,S.paused)+'<div class="msg info">Prova in corso… Quando la squadra ha terminato, può premere “Prova conclusa”.</div><div class="ctrl"><button class="btn btn-ghost" data-a="bravefinish">✓ PROVA CONCLUSA</button></div>';
+  else if(r.stage==="expired") out+='<div class="msg '+(r.finishedEarly?'wait':'ko')+'">'+(r.finishedEarly?'✓ PROVA CONCLUSA DALLA SQUADRA':'⏱ TEMPO SCADUTO')+'</div>';
   else if(r.stage==="result") out+='<div class="msg '+(r.resultOk?'ok':'ko')+'">'+(r.resultOk?'🎉 PROVA SUPERATA · +100 punti':'💀 PROVA NON SUPERATA · −50 punti')+'</div><div class="ctrl"><button class="btn btn-gold" data-a="bravenext">RIMESCOLA E PASSA ALLA SQUADRA SUCCESSIVA ▶</button></div>';
  }
- if(r.stage==="expired") out+='<div class="msg wait">Il tempo è terminato. Ora il Master deve convalidare la prova.</div><div class="ctrl"><button class="btn btn-gold" data-a="braveok">✓ PROVA SUPERATA (+100)</button><button class="btn btn-ghost" data-a="braveko">✗ PROVA FALLITA (−50)</button></div>';
+ if(r.stage==="expired") out+='<div class="msg wait">Il timer è fermo. Ora il Master deve convalidare la prova.</div><div class="ctrl"><button class="btn btn-gold" data-a="braveok">✓ PROVA SUPERATA (+100)</button><button class="btn btn-ghost" data-a="braveko">✗ PROVA FALLITA (−50)</button></div>';
  out+='<div class="ctrl"><button class="btn btn-ghost" data-a="bravestop">🏁 TERMINA PARTITA</button></div></div>';return out;
 }
 function pBrave(){
  var r=C.s.r5;if(!r)return '';var team=C.s.teams[r.turn],mine=r.turn===C.team,card=r.card;
- var out='<div class="tarot-scene"><div class="center"><div class="rnum">🔥 ONLY THE BRAVE</div><h2 class="gold-title">Il destino è nelle carte</h2><p class="sub">Turno di <b style="color:'+team.color+'">'+esc(team.name)+'</b></p></div>';
+ var out='<div class="tarot-scene"><div class="center"><div class="rnum">🔥 ONLY THE BRAVE</div><h2 class="gold-title">Il destino è nelle carte</h2><p class="sub">Turno di <b style="color:'+team.color+'">'+esc(team.name)+'</b></p><p class="msg info">Ci sono 22 prove diverse. A ogni turno vengono mescolate e mostrate 10 carte casuali.</p></div>';
  if(r.stage==="draw"){
-  out+='<div class="crystal">🔮</div><p class="center">'+(mine?'<b>È il vostro turno! Scegli una carta dal tavolo.</b>':'Osserva la sfera: '+esc(team.name)+' sta per pescare.')+'</p><div class="tarot-table">';
-  for(var i=0;i<10;i++) out+='<button class="tarot-card" data-a="bravedraw" '+(!mine||C.s.paused?'disabled':'')+'><span>✦</span><small>ARCANO '+(i+1)+'</small></button>';
-  out+='</div>';
+  out+='<div class="crystal">🔮</div><p class="center">'+(mine?'<b>È il vostro turno! Scegli una delle 10 carte.</b>':'Osserva la sfera: '+esc(team.name)+' sta per pescare.')+'</p><div class="tarot-table">';
+  for(var i=0;i<10;i++) out+='<button class="tarot-card" data-a="bravedraw" data-slot="'+i+'" '+(!mine||C.s.paused?'disabled':'')+'><span>✦</span><small>PESCA</small></button>';
+  out+='</div><div class="msg info">10 carte coperte · 22 Arcani Maggiori possibili</div>';
  } else if(card){
-  out+='<div class="crystal">🔮</div><div class="tarot-face tarot-reveal"><div class="symbol">'+esc(card.simbolo)+'</div><h2>'+esc(card.tarocco)+'</h2><small>ARCANO RIVELATO</small></div><div class="brave-challenge"><h3>🔥 La prova</h3><p>'+esc(card.prova)+'</p><div class="brave-meta"><span>⏱ '+card.seconds+' secondi</span><span>👥 '+card.players+' partecipanti</span></div></div>';
-  if(r.stage==="reveal") out+='<div class="msg wait">La squadra si prepara. Il Master sta per avviare la prova…</div>';
-  else if(r.stage==="running") out+=timerHtml('pbraveTimer',Math.max(0,r.remain-(C.s.paused?0:now()-C.recvAt)),r.limit,C.s.paused)+'<div class="msg info">🔥 La prova è in corso!</div>';
-  else if(r.stage==="expired") out+='<div class="msg ko">⏱ Tempo scaduto! In attesa della decisione del Master.</div>';
+  var src=resolveTarotImage(card.idArcano);
+  out+='<div class="crystal">🔮</div><div class="tarot-face tarot-reveal">'+(src?'<img class="tarot-art" src="'+esc(src)+'" alt="'+esc(card.tarocco)+'">':'')+'<h2>'+esc(card.tarocco)+'</h2><small>ARCANO RIVELATO</small></div><div class="brave-challenge"><h3>🔥 La prova</h3><p>'+esc(card.prova)+'</p><div class="brave-meta"><span>⏱ '+card.seconds+' secondi</span><span>👥 '+card.players+' partecipanti</span></div></div>';
+  if(r.stage==="reveal") out+=(mine?'<div class="msg wait">Puoi tenere questa carta oppure pescarne una nuova prima che il Master avvii il timer.</div><div class="ctrl"><button class="btn btn-ghost btn-big" data-a="bravereshuffle">↻ PESCA NUOVA CARTA</button></div>':'<div class="msg wait">La squadra può scegliere se tenere la carta o pescarne una nuova. Il Master avvierà il timer quando sarà pronta.</div>');
+  else if(r.stage==="running") out+=timerHtml('pbraveTimer',Math.max(0,r.remain-(C.s.paused?0:now()-C.recvAt)),r.limit,C.s.paused)+'<div class="msg info">🔥 La prova è in corso!</div>'+(mine?'<div class="ctrl"><button class="btn btn-gold btn-big" data-a="bravefinish">✓ PROVA CONCLUSA</button></div>':'');
+  else if(r.stage==="expired") out+='<div class="msg '+(r.finishedEarly?'wait':'ko')+'">'+(r.finishedEarly?'✓ Prova conclusa! Il Master sta verificando il risultato.':'⏱ Tempo scaduto! In attesa della decisione del Master.')+'</div>';
   else if(r.stage==="result") out+='<div class="msg '+(r.resultOk?'ok':'ko')+'">'+(r.resultOk?'🎉 PROVA SUPERATA · +100 punti':'💀 PROVA NON SUPERATA · −50 punti')+'</div><div class="msg wait">Preparati: tra poco toccherà alla squadra successiva.</div>';
  }
  out+='</div>';return out;
@@ -1242,6 +1258,7 @@ function hostClick(a,el){
     case "tog": if(S.phase==="r4"&&S.r4.stage==="review"){ var t=parseInt(el.getAttribute("data-t"),10), x=S.r4.answers[t]; if(x){ x.ok=!x.ok; S.r4.stageAt=now(); changed(); } } break;
     case "showtitle": S.hideTitle=!S.hideTitle; renderHost(); break;
     case "bravestart": braveStart(); break;
+    case "bravefinish": braveFinish(); break;
     case "braveok": braveValidate(true); break;
     case "braveko": braveValidate(false); break;
     case "bravenext": braveNext(); break;
@@ -1429,7 +1446,9 @@ function playerClick(a,el){
     case "life": if(s&&s.r1) Net.toHost({type:"life",kind:el.getAttribute("data-k"),q:s.r1.idx}); break;
     case "flip": if(s&&s.r3&&s.r3.turn===C.team) Net.toHost({type:"flip",cardId:el.getAttribute("data-card")}); break;
     case "sendsong": sendSong(); break;
-    case "bravedraw": if(s&&s.r5&&s.r5.stage==="draw"&&s.r5.turn===C.team) Net.toHost({type:"bravedraw"}); break;
+    case "bravedraw": if(s&&s.r5&&s.r5.stage==="draw"&&s.r5.turn===C.team) Net.toHost({type:"bravedraw",slot:parseInt(el.getAttribute("data-slot"),10)}); break;
+    case "bravereshuffle": if(s&&s.r5&&s.r5.stage==="reveal"&&s.r5.turn===C.team) Net.toHost({type:"bravereshuffle"}); break;
+    case "bravefinish": if(s&&s.r5&&s.r5.stage==="running"&&s.r5.turn===C.team) Net.toHost({type:"bravefinish"}); break;
     case "review": C.showTable=!C.showTable; renderPlayer(); break;
   }
 }
@@ -1494,10 +1513,12 @@ function readBankFile(input,name){
    if(!out.length) throw Error('Nessuna coppia valida'); if(out.length>14) throw Error('Massimo 14 coppie: 28 carte, per mantenere leggibile la griglia.');
    if(out.length<2) throw Error('Servono almeno 2 coppie'); PAIRS=out;
   } else if(name==='onlybrave'){
-   var tarotDefaults=['Il Matto','Il Mago','La Papessa','L’Imperatrice','L’Imperatore','Gli Amanti','Il Carro','La Giustizia','La Ruota della Fortuna','La Forza'];
-   out=rows.map(function(x,i){var sec=parseInt(x.tempo_secondi,10),players=parseInt(x.partecipanti,10);return {tarocco:String(x.tarocco||tarotDefaults[i]||'Tarocco '+(i+1)).trim(),simbolo:String(x.simbolo||'🔥').trim(),prova:String(x.prova||'').trim(),seconds:sec,players:players};}).filter(function(x){return x.prova;});
-   if(out.length!==10) throw Error('Only the Brave deve contenere esattamente 10 prove');
-   for(var bi=0;bi<out.length;bi++){if(!out[bi].tarocco||!Number.isInteger(out[bi].seconds)||out[bi].seconds<5||out[bi].seconds>900||!Number.isInteger(out[bi].players)||out[bi].players<1||out[bi].players>24)throw Error('Riga '+(bi+2)+': tarocco, prova, tempo 5–900 secondi e partecipanti 1–24 obbligatori');}
+   out=rows.map(function(x,i){var sec=parseInt(x.tempo_secondi,10),players=parseInt(x.partecipanti,10);return {idArcano:String(x.id_arcano||'').trim().toUpperCase(),tarocco:String(x.tarocco||'').trim(),prova:String(x.prova||'').trim(),seconds:sec,players:players};}).filter(function(x){return x.prova;});
+   var expectedArcana=Array.from({length:22},function(_,i){return 'ARC'+String(i).padStart(2,'0');});
+   if(out.length!==22) throw Error('Only the Brave deve contenere esattamente 22 prove, una per ogni Arcano Maggiore');
+   var ids=out.map(function(x){return x.idArcano;});
+   if(new Set(ids).size!==22||expectedArcana.some(function(id){return ids.indexOf(id)<0;})) throw Error('ID Arcano non validi o duplicati: usa ARC00–ARC21 una sola volta ciascuno');
+   for(var bi=0;bi<out.length;bi++){if(!out[bi].tarocco||!Number.isInteger(out[bi].seconds)||out[bi].seconds<5||out[bi].seconds>900||!Number.isInteger(out[bi].players)||out[bi].players<1||out[bi].players>24)throw Error('Riga '+(bi+2)+': ID, tarocco, prova, tempo 5–900 secondi e partecipanti 1–24 obbligatori');}
    BRAVE=out;
   } else if(name==='sarabanda'){
    out=rows.map(function(x){return {t:String(x.titolo||'').trim(),ar:String(x.artista||'').trim(),file:String(x.file_audio||'').trim()};}).filter(function(x){return x.t;});
