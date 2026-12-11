@@ -297,7 +297,7 @@ table.rank td.tot{font-weight:900;color:var(--gold)}
 .tarot-card{min-height:145px;border:1px solid #c9a65e;border-radius:12px;background:linear-gradient(145deg,#3b2450,#151020 70%);color:#f5dfaa;box-shadow:0 7px 16px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:1.9rem;cursor:pointer;position:relative;overflow:hidden}
 .tarot-card:after{content:"✧";position:absolute;inset:7px;border:1px solid #b99458;border-radius:8px;display:flex;align-items:flex-start;justify-content:center;padding-top:7px;color:#d9bd7a;font-size:12px;pointer-events:none}
 .tarot-card small{font-size:.62rem;letter-spacing:1px}.tarot-card:disabled{opacity:.42;cursor:default}
-.tarot-card.picked{background:linear-gradient(145deg,#805d36,#24182d);box-shadow:0 0 22px #d8b15b66}
+.tarot-card.picked{background:linear-gradient(145deg,#805d36,#24182d);box-shadow:0 0 22px #d8b15b66}.tarot-card-back{padding:0;background:#100d25;border:2px solid #d6ad58;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;z-index:1}.tarot-card-back:after{display:none}.tarot-card-back img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;image-rendering:pixelated}.tarot-card-back small{position:absolute;bottom:8px;left:8px;right:8px;z-index:2;padding:5px 2px;border-radius:6px;background:rgba(8,7,22,.78);color:#ffe8a6;text-shadow:0 1px 3px #000;font-weight:800;pointer-events:none}.tarot-card-back:disabled{opacity:.7}.tarot-card-back:not(:disabled):active{transform:translateY(2px) scale(.98);box-shadow:0 0 24px #e6bd65aa}
 .crystal{font-size:4rem;filter:drop-shadow(0 0 18px #9c7ce8);animation:crystalPulse 2s ease-in-out infinite;text-align:center}
 @keyframes crystalPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 10px #8e75d4)}50%{transform:scale(1.09);filter:drop-shadow(0 0 28px #c5a5ff)}}
 .tarot-reveal{animation:tarotReveal .8s ease both;transform-origin:center}
@@ -745,9 +745,9 @@ function onClientMsg(cid,m){
     case "life": if(t>=0) r1Life(t,m.kind,m.q); return;
     case "flip": if(t>=0 && S.phase==="r3" && S.r3 && S.r3.turn===t) r3Flip(m.cardId); return;
     case "song": if(t>=0) r4Submit(t,m); return;
-    case "bravedraw": if(t>=0) braveDraw(t,cid,m.slot); return;
-    case "bravereshuffle": if(t>=0) braveReshuffle(t); return;
-    case "bravefinish": if(t>=0&&S.r5&&S.r5.turn===t) braveFinish(); return;
+    case "bravedraw": { var bp=(S.participants||[]).filter(function(p){return p.cid===cid;})[0], bt=bp?Number(bp.team):-1; if(Number.isInteger(bt)&&bt>=0) braveDraw(bt,cid,m.slot); return; }
+    case "bravereshuffle": { var rp=(S.participants||[]).filter(function(p){return p.cid===cid;})[0], rt=rp?Number(rp.team):-1; if(Number.isInteger(rt)&&rt>=0) braveReshuffle(rt); return; }
+    case "bravefinish": { var fp=(S.participants||[]).filter(function(p){return p.cid===cid;})[0], ft=fp?Number(fp.team):-1; if(Number.isInteger(ft)&&ft>=0) braveFinish(ft); return; }
   }
 }
 /* ---- round 1 & 2 (quiz simultaneo) ---- */
@@ -872,10 +872,10 @@ function r4Next(){
 /* ---- R5 Only the Brave: 22 Arcani Maggiori, 10 carte per turno ---- */
 function braveShuffleTen(){ return shuffle(BRAVE.map(function(x,i){return i;})).slice(0,10); }
 function openBrave(){ S.r5={turn:0,visible:braveShuffleTen(),drawn:null,stage:"draw",startAt:0,deadline:0,round:0,history:[],ended:false}; }
-function braveDraw(team,cid,slot){ var r=S.r5; if(S.phase!=="r5"||!r||r.stage!=="draw"||r.ended||S.paused||team!==r.turn) return; slot=parseInt(slot,10); if(!Number.isInteger(slot)||slot<0||slot>=10) return; var idx=r.visible[slot]; if(!Number.isInteger(idx)||!BRAVE[idx]) return; r.drawn=idx; r.stage="reveal"; r.drawCid=cid; changed(); }
-function braveReshuffle(team){ var r=S.r5; if(!r||r.stage!=="reveal"||r.ended||S.paused||team!==r.turn) return; r.visible=braveShuffleTen(); r.drawn=null; r.stage="draw"; r.startAt=0; r.deadline=0; changed(); }
+function braveDraw(team,cid,slot){ var r=S.r5; team=Number(team); if(S.phase!=="r5"||!r||r.stage!=="draw"||r.ended||S.paused||!Number.isInteger(team)||team!==Number(r.turn)) return; slot=parseInt(slot,10); if(!Number.isInteger(slot)||slot<0||slot>=10) return; var idx=r.visible[slot]; if(!Number.isInteger(idx)||!BRAVE[idx]) return; r.drawn=idx; r.stage="reveal"; r.drawCid=cid; changed(); }
+function braveReshuffle(team){ var r=S.r5; team=Number(team); if(!r||r.stage!=="reveal"||r.ended||S.paused||!Number.isInteger(team)||team!==Number(r.turn)) return; r.visible=braveShuffleTen(); r.drawn=null; r.stage="draw"; r.startAt=0; r.deadline=0; changed(); }
 function braveStart(){ var r=S.r5; if(!r||r.stage!=="reveal"||r.ended||S.paused) return; var c=BRAVE[r.drawn]; if(!c)return; r.stage="running"; r.round++; r.startAt=now(); r.deadline=now()+c.seconds*1000; changed(); }
-function braveFinish(){ var r=S.r5; if(!r||r.stage!=="running"||r.ended) return; r.stage="expired"; r.finishedEarly=true; r.deadline=now(); changed(); }
+function braveFinish(team){ var r=S.r5; if(!r||r.stage!=="running"||r.ended||(team!==undefined&&Number(team)!==Number(r.turn))) return; r.stage="expired"; r.finishedEarly=true; r.deadline=now(); changed(); }
 function braveValidate(ok){ var r=S.r5; if(!r||(r.stage!=="running"&&r.stage!=="expired")) return; var t=r.turn, points=ok?100:-50; award("r5:"+r.round,5,t,points); r.history.push({team:t,card:r.drawn,ok:!!ok,points:points}); r.stage="result"; r.resultOk=!!ok; r.stageAt=now(); changed(); }
 function braveNext(){ var r=S.r5; if(!r||r.stage!=="result") return; r.turn=(r.turn+1)%S.teams.length; r.visible=braveShuffleTen(); r.drawn=null; r.stage="draw"; r.startAt=0;r.deadline=0;r.finishedEarly=false; changed(); }
 function braveStop(){ if(!S.r5)return; S.r5.ended=true; S.r5.stage="ended"; go("podium"); }
@@ -1016,7 +1016,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.5)</span></div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.6)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button>'+(p==="r5"?"":'<button class="hbtn" data-a="skip">⏭</button>'):'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
@@ -1189,7 +1189,7 @@ function hSong(){
 }
 function hBrave(){
  var r=S.r5, team=S.teams[r.turn], card=r.drawn===null?null:BRAVE[r.drawn], out='<div class="tarot-scene"><div class="center"><div class="rnum">🔥 ROUND 5 · ONLY THE BRAVE</div><h1 class="gold-title">Il destino è nelle carte</h1><p class="sub">Turno di <b style="color:'+team.color+'">'+esc(team.name)+'</b> · Prova '+(r.round||0)+'</p><p class="msg info">Esistono 22 prove diverse: a ogni turno vengono mescolate e mostrate 10 carte casuali.</p></div>';
- if(r.stage==="draw") out+='<div class="crystal">🔮</div><p class="center">In attesa che un componente della squadra peschi una carta dal proprio telefono.</p><div class="tarot-table">'+Array.from({length:10},function(_,i){return '<div class="tarot-card" style="cursor:default"><span>✦</span><small>CARTA '+(i+1)+'</small></div>';}).join('')+'</div><div class="msg info">10 carte coperte · 22 Arcani Maggiori nel mazzo</div>';
+ if(r.stage==="draw") out+='<div class="crystal">🔮</div><p class="center">In attesa che un componente della squadra peschi una carta dal proprio telefono.</p><div class="tarot-table">'+Array.from({length:10},function(){return '<div class="tarot-card tarot-card-back"><img src="'+esc(resolveSongAudioUrl("assets/tarocchi/DORSO.png"))+'" alt="Dorso tarocco"><small>ARCANO</small></div>';}).join('')+'</div><div class="msg info">10 carte coperte · 22 Arcani Maggiori nel mazzo</div>';
  else if(card){ out+='<div class="crystal">🔮</div>'+tarotFaceHtml(card)+'<div class="brave-challenge"><h2>🔥 La prova</h2><p>'+esc(card.prova)+'</p><div class="brave-meta"><span>⏱ '+card.seconds+' secondi</span><span>👥 '+card.players+' partecipanti</span><span>🎯 +100 / −50 punti</span></div></div>';
   if(r.stage==="reveal") out+='<div class="msg info">La squadra può tenere questa carta oppure pescarne una nuova dal proprio telefono. Il timer parte solo quando il Master avvia la prova.</div><div class="ctrl"><button class="btn btn-gold btn-big" data-a="bravestart">▶ AVVIA LA PROVA</button></div>';
   else if(r.stage==="running") out+=timerHtml('braveTimer',Math.max(0,r.deadline-(S.paused?S.pausedAt:now())),card.seconds*1000,S.paused)+'<div class="msg info">Prova in corso… Quando la squadra ha terminato, può premere “Prova conclusa”.</div><div class="ctrl"><button class="btn btn-ghost" data-a="bravefinish">✓ PROVA CONCLUSA</button></div>';
@@ -1200,11 +1200,11 @@ function hBrave(){
  out+='<div class="ctrl"><button class="btn btn-ghost" data-a="bravestop">🏁 TERMINA PARTITA</button></div></div>';return out;
 }
 function pBrave(){
- var r=C.s.r5;if(!r)return '';var team=C.s.teams[r.turn],mine=r.turn===C.team,card=r.card;
+ var r=C.s.r5;if(!r)return '';var team=C.s.teams[r.turn],mine=Number(r.turn)===Number(C.team),card=r.card;
  var out='<div class="tarot-scene"><div class="center"><div class="rnum">🔥 ONLY THE BRAVE</div><h2 class="gold-title">Il destino è nelle carte</h2><p class="sub">Turno di <b style="color:'+team.color+'">'+esc(team.name)+'</b></p><p class="msg info">Ci sono 22 prove diverse. A ogni turno vengono mescolate e mostrate 10 carte casuali.</p></div>';
  if(r.stage==="draw"){
   out+='<div class="crystal">🔮</div><p class="center">'+(mine?'<b>È il vostro turno! Scegli una delle 10 carte.</b>':'Osserva la sfera: '+esc(team.name)+' sta per pescare.')+'</p><div class="tarot-table">';
-  for(var i=0;i<10;i++) out+='<button class="tarot-card" data-a="bravedraw" data-slot="'+i+'" '+(!mine||C.s.paused?'disabled':'')+'><span>✦</span><small>PESCA</small></button>';
+  for(var i=0;i<10;i++) out+='<button type="button" class="tarot-card tarot-card-back" data-a="bravedraw" data-slot="'+i+'" '+(!mine||C.s.paused?'disabled':'')+'><img src="'+esc(resolveSongAudioUrl("assets/tarocchi/DORSO.png"))+'" alt="Dorso tarocco"><small>'+(mine?'PESCA':'ARCANO')+'</small></button>';
   out+='</div><div class="msg info">10 carte coperte · 22 Arcani Maggiori possibili</div>';
  } else if(card){
   var src=resolveTarotImage(card.idArcano);
@@ -1313,7 +1313,7 @@ function onHostMsg(m){
   if(m.type==="registration"){ C.registrationError=m.ok?"":(m.reason||"Registrazione non riuscita"); if(m.ok){ C.playerName=m.name; C.team=m.team; C.registered=true; try{localStorage.setItem("christmas_party_player",C.playerName);}catch(e){} } else { C.registered=false; C.playerName=""; C.team=-1; try{localStorage.removeItem("christmas_party_player");}catch(e){} } renderPlayer(); return; }
   if(m.type!=="state"||!m.s) return;
   var prev=C.s; C.s=m.s; C.recvAt=now(); C.net="ok";
-  var mine=C.registered?(C.s.participants||[]).filter(function(p){return p.name===C.playerName;})[0]:null; C.team=mine?mine.team:-1;
+  var mine=C.registered?(C.s.participants||[]).filter(function(p){return p.name===C.playerName;})[0]:null; C.team=mine?Number(mine.team):-1;
   if(prev&&prev.mode!==C.s.mode&&C.team>=0) setTeam(-1);
   if(C.team>=C.s.teams.length) setTeam(-1);
   feedbackSounds(prev,C.s);
@@ -1446,9 +1446,9 @@ function playerClick(a,el){
     case "life": if(s&&s.r1) Net.toHost({type:"life",kind:el.getAttribute("data-k"),q:s.r1.idx}); break;
     case "flip": if(s&&s.r3&&s.r3.turn===C.team) Net.toHost({type:"flip",cardId:el.getAttribute("data-card")}); break;
     case "sendsong": sendSong(); break;
-    case "bravedraw": if(s&&s.r5&&s.r5.stage==="draw"&&s.r5.turn===C.team) Net.toHost({type:"bravedraw",slot:parseInt(el.getAttribute("data-slot"),10)}); break;
-    case "bravereshuffle": if(s&&s.r5&&s.r5.stage==="reveal"&&s.r5.turn===C.team) Net.toHost({type:"bravereshuffle"}); break;
-    case "bravefinish": if(s&&s.r5&&s.r5.stage==="running"&&s.r5.turn===C.team) Net.toHost({type:"bravefinish"}); break;
+    case "bravedraw": if(s&&s.r5&&s.r5.stage==="draw"&&Number(s.r5.turn)===Number(C.team)) Net.toHost({type:"bravedraw",slot:parseInt(el.getAttribute("data-slot"),10)}); break;
+    case "bravereshuffle": if(s&&s.r5&&s.r5.stage==="reveal"&&Number(s.r5.turn)===Number(C.team)) Net.toHost({type:"bravereshuffle"}); break;
+    case "bravefinish": if(s&&s.r5&&s.r5.stage==="running"&&Number(s.r5.turn)===Number(C.team)) Net.toHost({type:"bravefinish"}); break;
     case "review": C.showTable=!C.showTable; renderPlayer(); break;
   }
 }
