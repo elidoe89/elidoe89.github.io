@@ -306,6 +306,19 @@ table.rank td.tot{font-weight:900;color:var(--gold)}
 .tarot-face .symbol{font-size:4rem}.tarot-face h2{color:#f0d18a;margin:8px 0}.tarot-art{display:block;width:min(100%,240px);aspect-ratio:1/1;object-fit:cover;margin:0 auto 10px;border:2px solid #c9a65e;border-radius:8px;image-rendering:pixelated;box-shadow:0 6px 18px #0009}.brave-challenge{border:1px solid #b99458;border-radius:14px;padding:16px;background:#100d1cdd;margin:14px 0;text-align:left}
 .brave-meta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.brave-meta span{padding:7px 12px;border:1px solid #9c7a3d;border-radius:999px;background:#241a31}
 @media(max-width:600px){.tarot-scene{padding:12px}.tarot-table{gap:6px}.tarot-card{min-height:104px;font-size:1.45rem}.tarot-card small{font-size:.52rem}}
+
+/* Immagini Aneddoti da GitHub Pages */
+.anecdote-image{display:block;width:min(100%,760px);max-height:42vh;object-fit:contain;margin:14px auto;border-radius:14px;border:1px solid rgba(245,197,66,.35);box-shadow:0 8px 26px rgba(0,0,0,.35)}
+.select-games,.all-uploads{margin-top:22px;padding-top:16px;border-top:1px solid rgba(245,197,66,.22)}
+.select-games h3,.all-uploads h3{margin-bottom:10px}
+.all-uploads>.sub{text-align:left;margin:0 0 12px}
+.bank-upload{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bank-upload>div{min-width:0;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.035)}
+.host-decor{position:fixed;z-index:0;top:185px;width:clamp(92px,10vw,160px);height:min(48vh,440px);display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.94}
+.host-decor.left{left:10px}.host-decor.right{right:10px}
+.host-decor img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
+@media(max-width:1450px){.host-decor{display:none}}
+@media(max-width:700px){.bank-upload{grid-template-columns:1fr}.anecdote-image{max-height:34vh}}
 </style>
 <style id="christmas-theme">
 :root{--gold:#f2c66d;--bg:#071b19;--panel:#102b27;--panel2:#173a32;--accent:#b8323c;--ok:#28784a}
@@ -674,6 +687,11 @@ function newTeams(n,names){
 }
 function persistSession(){ try{ if(ROLE==="owner"&&S) localStorage.setItem("christmas_party_session_v1",JSON.stringify(S)); }catch(e){} }
 function selectedRoster(){ return (S.selectedPlayers||AVAILABLE_PLAYERS).slice(); }
+// Confronto nominativi tollerante a maiuscole, accenti e spaziature, ma non a cognomi mancanti/ambigui.
+function normalizePersonName(value){
+  return String(value==null?"":value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("it").replace(/\s+/g," ").trim();
+}
+function anecdoteHasPlayer(name){ var key=normalizePersonName(name); return !!key&&ANE.some(function(e){return normalizePersonName(e.who)===key;}); }
 function setMode(m){
   applyContentBanks(S.contentBanks||{});
   if(!m){ S.mode=null; S.phase="select"; changed(); return; }
@@ -681,8 +699,13 @@ function setMode(m){
   var count=Math.max(2,Math.min(4,parseInt(S.teamCount,10)||4));
   S.participants=[];
   if(m==="ane"){
-    roster=roster.filter(function(name){return ANE.some(function(e){return e.who===name;});});
-    if(roster.length<2){toast("Per Aneddoti seleziona almeno 2 nomi presenti nelle storie già caricate");S.mode=null;S.phase="select";return;}
+    var selectedBefore=roster.slice();
+    roster=roster.filter(function(name){return anecdoteHasPlayer(name);});
+    if(roster.length<2){
+      var missing=selectedBefore.filter(function(name){return !anecdoteHasPlayer(name);});
+      toast("Aneddoti: trovati "+roster.length+" partecipanti con almeno una storia; ne servono 2. Da verificare nel CSV: "+(missing.slice(0,4).join(", ")||"nomi partecipanti"));
+      S.mode=null;S.phase="select";return;
+    }
     PLAYERS=roster.slice();
     S.teams=roster.map(function(name,i){return {name:name,color:COLORS[i%COLORS.length],members:[name],life:{fifty:false,audience:false,phone:false}};});
     roster.forEach(function(name,i){S.participants.push({name:name,team:i,cid:null});});
@@ -694,6 +717,18 @@ function setMode(m){
   Object.keys(S.clients||{}).forEach(function(cid){var c=S.clients[cid],p=S.participants.filter(function(x){return x.name===c.playerName;})[0];if(p){p.cid=cid;c.team=p.team;}else c.team=-1;});
   S.ledger={}; S.r1=S.r2=S.r3=S.r4=S.r5=S.a=null; S.started=false;
   S.phase="lobby"; Sound.stopSuspense(); changed();
+}
+var hostGifIndex=-1, hostGifTimer=null;
+function rotateHostGif(){
+  var count=40, next=(hostGifIndex+1+Math.floor(Math.random()*(count-1)))%count;
+  if(next===hostGifIndex) next=(next+1)%count;
+  hostGifIndex=next;
+  var src=resolveSongAudioUrl("assets/gifs/natale_"+String(next+1).padStart(2,"0")+".gif");
+  ["hostGifLeft","hostGifRight"].forEach(function(id){var el=$(id);if(el){el.onerror=function(){this.style.visibility="hidden";};el.onload=function(){this.style.visibility="visible";};el.src=src;}});
+}
+function initHostGifs(){
+  if(ROLE!=="owner"||hostGifTimer) return;
+  rotateHostGif(); hostGifTimer=setInterval(rotateHostGif,20000);
 }
 function hostInit(){
   var saved=null; try{ saved=JSON.parse(localStorage.getItem("christmas_party_session_v1")||"null"); }catch(e){}
@@ -708,7 +743,7 @@ function hostInit(){
   window.addEventListener("beforeunload",function(e){ if(S.phase!=="lobby"&&S.phase!=="select"){ e.preventDefault(); e.returnValue=""; } });
   setInterval(hostTick,250);
   setInterval(broadcast,2000);
-  renderHost();
+  renderHost(); initHostGifs();
 }
 /* ---- punteggi: registro (ledger) con chiavi univoche -> nessun doppio punto ---- */
 function award(key,round,t,pts){
@@ -756,7 +791,7 @@ function newQuiz(){ return {idx:0,stage:"open",startAt:now(),deadline:0,stageAt:
 function openQ(r,limit){ r.stage="open"; r.startAt=now(); r.deadline=now()+limit; r.stageAt=now(); r.answers={}; r.results={}; r.life={}; r.winner=-1; }
 function curQuiz(){ return S.phase==="r1"?S.r1 : S.phase==="r2"?S.r2 : S.phase==="a"?S.a : null; }
 function quizLimit(p){ return p==="r1"?R1_TIME:p==="r2"?R2_TIME:A_TIME; }
-function aneIdx(i){ return PLAYERS.indexOf(ANE[i].who); }
+function aneIdx(i){ var key=normalizePersonName(ANE[i]&&ANE[i].who); return PLAYERS.findIndex(function(name){return normalizePersonName(name)===key;}); }
 function qAnswer(t,m){
   if(S.paused) return;
   var r = curQuiz(); if(!r||r.stage!=="open") return;
@@ -973,7 +1008,7 @@ function pub(){
   if(S.phase==="r1") o.r1=quizPub(S.r1,R1,R1_TIME);
   if(S.phase==="r2") o.r2=quizPub(S.r2,R2,R2_TIME);
   if(S.phase==="a"&&S.a){ var ra=S.a, rv=ra.stage==="reveal";
-    o.a={idx:ra.idx,n:ANE.length,stage:ra.stage,q:ANE[ra.idx].txt,img:ANE[ra.idx].img||"",remain:ra.stage==="open"?Math.max(0,ra.deadline-(S.paused?S.pausedAt:now())):0,limit:A_TIME,
+    o.a={idx:ra.idx,n:ANE.length,stage:ra.stage,q:ANE[ra.idx].txt,img:resolveAneImage(ANE[ra.idx].img),remain:ra.stage==="open"?Math.max(0,ra.deadline-(S.paused?S.pausedAt:now())):0,limit:A_TIME,
       answered:Object.keys(ra.answers).map(Number),correct:rv?aneIdx(ra.idx):-1,results:rv?ra.results:null}; }
   if(S.phase==="r3"){ var r=S.r3; o.r3={turn:r.turn,found:r.found,n:PAIRS.length,done:r.done,msg:r.msg,busy:r.busy,
       deck:r.deck.map(function(c){ var up=!!r.matched[c.cardId]||r.flipped.indexOf(c.cardId)>=0; return {cardId:c.cardId,up:up,matched:!!r.matched[c.cardId],miss:r.miss.indexOf(c.cardId)>=0,label:up?c.label:""}; })}; }
@@ -1017,7 +1052,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.7)</span></div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.8)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button>'+(p==="r5"?"":'<button class="hbtn" data-a="skip">⏭</button>'):'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
@@ -1036,7 +1071,8 @@ function renderHost(){
   else if(p==="r4") body=hSong();
   else if(p==="r5") body=hBrave();
   else if(p==="podium") body=podiumHtml(standings(),S.showTable,true,S.mode==="ane");
-  paint($("root"),hostHeader()+'<main>'+body+'</main>');
+  paint($("root"),hostHeader()+'<div class="host-decor left"><img id="hostGifLeft" alt="Decorazione natalizia"></div><div class="host-decor right"><img id="hostGifRight" alt="Decorazione natalizia"></div><main>'+body+'</main>');
+  if(hostGifIndex>=0){var gifSrc=resolveSongAudioUrl("assets/gifs/natale_"+String(hostGifIndex+1).padStart(2,"0")+".gif");["hostGifLeft","hostGifRight"].forEach(function(id){var im=$(id);if(im&&im.getAttribute("src")!==gifSrc)im.src=gifSrc;});}
 }
 function hSelect(){
  var roster=selectedRoster(), checks="";
@@ -1046,15 +1082,17 @@ function hSelect(){
  var elapsed=Net.statusSince?Math.max(0,Math.floor((Date.now()-Net.statusSince)/1000)):0;
  var netLabel=S.netStatus==="ok"?'<span class="status ok">● PeerJS online</span>':S.netStatus==="ko"?'<span class="status ko">● PeerJS non raggiungibile</span>':'<span class="status">● Connessione PeerJS in corso… (<span id="peerWaitElapsed">'+elapsed+'</span>s)</span>';
  var netPanel='<div class="warn" style="margin:12px 0"><b>Stato multiplayer:</b> '+netLabel+'<div class="tiny" style="margin-top:5px">'+esc(Net.lastError||"In attesa della conferma del server PeerJS")+(Net.retryCount?' · tentativi: '+Net.retryCount:'')+'</div></div>';
- return '<div class="panel"><h1 class="gold-title">🎄 Christmas Party Game</h1><p class="sub">Carica i CSV da questa schermata. Nessuna domanda, canzone o aneddoto è incorporato nel codice.</p>'+netPanel+
- '<div class="config-grid"><div><h3>👥 Partecipanti ('+roster.length+')</h3><div class="roster-grid">'+checks+'</div><div class="ctrl"><button class="btn btn-ghost btn-sm" data-a="allplayers">Tutti</button><button class="btn btn-ghost btn-sm" data-a="noneplayers">Nessuno</button><label class="btn btn-ghost btn-sm filebtn">Importa giocatori CSV<input id="playersCsv" type="file" accept=".csv,text/csv"></label><label class="btn btn-ghost btn-sm filebtn">Ripristina backup<input id="backupFile" type="file" accept=".json,application/json"></label></div><p class="sub">CSV giocatori: player_id,nome,cognome,attivo. Massimo 24.</p>'+upload('🕵️ CSV Aneddoti','anecdotesCsv','.csv,text/csv','Facoltativo se giochi Aneddoti.')+'</div>'+
- '<div><h3>🎄 Numero squadre</h3><select id="teamCount" class="txtin"><option value="2" '+(S.teamCount===2?'selected':'')+'>2 squadre</option><option value="3" '+(S.teamCount===3?'selected':'')+'>3 squadre</option><option value="4" '+(S.teamCount===4?'selected':'')+'>4 squadre</option></select><h3>📚 Contenuti dei giochi</h3><div class="bank-upload">'+
+ var games='<section class="select-games"><h3>🎮 Scegli il gioco</h3><div class="modes"><button class="mode" data-a="mode" data-m="quiz"><div class="ic">🏆</div><div class="nm">Quizzone</div><div class="ds">Milionario, Trash, Memory e Sarabanda</div></button><button class="mode" data-a="mode" data-m="ane"><div class="ic">🕵️</div><div class="nm">Aneddoti</div><div class="ds">Indovina a chi appartiene ogni storia</div></button><button class="mode" data-a="mode" data-m="brave"><div class="ic">🔥</div><div class="nm">Only the Brave</div><div class="ds">Pesca un tarocco e affronta la prova</div></button></div></section>';
+ var uploads='<section class="all-uploads"><h3>📚 Caricamento contenuti CSV</h3><p class="sub">Carica qui tutti i contenuti. Le immagini degli Aneddoti e i file audio/immagini degli altri giochi possono essere ospitati su GitHub Pages.</p><div class="bank-upload">'+
  '<div><b>R1 · Milionario</b> '+bankStatus('milionario')+upload('Carica CSV Milionario','milionarioCsv','.csv,text/csv','Domanda, 4 opzioni, corretta 0–3.')+'</div>'+
  '<div><b>R2 · Trash italiano</b> '+bankStatus('trash')+upload('Carica CSV Trash','trashCsv','.csv,text/csv','Domanda, 4 opzioni, corretta 0–3.')+'</div>'+
  '<div><b>R3 · Memory</b> '+bankStatus('memory')+upload('Carica CSV Memory','memoryCsv','.csv,text/csv','Da 2 a 14 coppie (max 28 carte).')+'</div>'+
  '<div><b>R4 · Sarabanda</b> '+bankStatus('sarabanda')+upload('Carica CSV Sarabanda','sarabandaCsv','.csv,text/csv','Titolo, artista e percorso MP3.')+'</div>'+
- '<div><b>R5 · Only the Brave</b> '+bankStatus('onlybrave')+upload('Carica CSV Only the Brave','onlybraveCsv','.csv,text/csv','22 Arcani Maggiori: ID, prova, tempo e partecipanti.')+'</div></div>'+ 
- '<h3>🎮 Scegli il gioco</h3><div class="modes"><button class="mode" data-a="mode" data-m="quiz"><div class="ic">🏆</div><div class="nm">Quizzone</div><div class="ds">Milionario, Trash, Memory e Sarabanda</div></button><button class="mode" data-a="mode" data-m="ane"><div class="ic">🕵️</div><div class="nm">Aneddoti</div><div class="ds">Indovina a chi appartiene ogni storia</div></button><button class="mode" data-a="mode" data-m="brave"><div class="ic">🔥</div><div class="nm">Only the Brave</div><div class="ds">Pesca un tarocco e affronta la prova</div></button></div></div></div></div>';
+ '<div><b>R5 · Only the Brave</b> '+bankStatus('onlybrave')+upload('Carica CSV Only the Brave','onlybraveCsv','.csv,text/csv','22 Arcani Maggiori: ID, prova, tempo e partecipanti.')+'</div>'+
+ '<div><b>🕵️ Aneddoti</b> '+bankStatus('aneddoti')+upload('Carica CSV Aneddoti','anecdotesCsv','.csv,text/csv','partecipante, testo_aneddoto, immagine (facoltativa).')+'</div></div></section>';
+ return '<div class="panel"><h1 class="gold-title">🎄 Christmas Party Game</h1><p class="sub">Carica i CSV da questa schermata. Nessuna domanda, canzone o aneddoto è incorporato nel codice.</p>'+netPanel+
+ '<div class="config-grid"><div><h3>👥 Partecipanti ('+roster.length+')</h3><div class="roster-grid">'+checks+'</div><div class="ctrl"><button class="btn btn-ghost btn-sm" data-a="allplayers">Tutti</button><button class="btn btn-ghost btn-sm" data-a="noneplayers">Nessuno</button><label class="btn btn-ghost btn-sm filebtn">Importa giocatori CSV<input id="playersCsv" type="file" accept=".csv,text/csv"></label><label class="btn btn-ghost btn-sm filebtn">Ripristina backup<input id="backupFile" type="file" accept=".json,application/json"></label></div><p class="sub">CSV giocatori: player_id,nome,cognome,attivo. Massimo 24.</p></div>'+
+ '<div><h3>🎄 Numero squadre</h3><select id="teamCount" class="txtin"><option value="2" '+(S.teamCount===2?'selected':'')+'>2 squadre</option><option value="3" '+(S.teamCount===3?'selected':'')+'>3 squadre</option><option value="4" '+(S.teamCount===4?'selected':'')+'>4 squadre</option></select></div></div>'+games+uploads+'</div>';
 }
 function devCount(i){ var d=0; for(var k in S.clients){ if(S.clients[k].team===i && now()-S.clients[k].last<OFFLINE_MS) d++; } return d; }
 function hLobby(){
@@ -1133,7 +1171,8 @@ function hAne(){
   else if(r.stage==="locked") status='<div class="msg wait">🔒 Risposte bloccate… chi sarà?</div>';
   else { var okN=0; for(var k in r.results) if(r.results[k].ok) okN++;
     status='<div class="msg ok">👉 Era <b>'+esc(PLAYERS[ok])+'</b> · '+okN+' risposte corrette</div><div class="ctrl"><span class="sub">'+(S.paused?"In pausa":"Avanzamento automatico…")+'</span><button class="btn btn-gold btn-sm" data-a="skip">'+(r.idx>=ANE.length-1?"🏆 CLASSIFICA":"AVANTI ▶")+'</button></div>'; }
-  return '<div class="panel scene'+(ANE[r.idx].img?' bg-'+ANE[r.idx].img:'')+'"><div class="tline" style="margin:0 0 10px"><span>🕵️ Aneddoto '+(r.idx+1)+'/'+ANE.length+' · fino a 100 pt</span></div><div class="qbox">'+esc(ANE[r.idx].txt)+'</div>'+status+'<div class="names">'+names+'</div></div>';
+  var rawImg=String(ANE[r.idx].img||"").trim(), bgClass=/^t[1-3]$/.test(rawImg)?' bg-'+rawImg:'', anecdoteImg=resolveAneImage(rawImg);
+  return '<div class="panel scene'+bgClass+'"><div class="tline" style="margin:0 0 10px"><span>🕵️ Aneddoto '+(r.idx+1)+'/'+ANE.length+' · fino a 100 pt</span></div><div class="qbox">'+esc(ANE[r.idx].txt)+'</div>'+(anecdoteImg?'<img class="anecdote-image" src="'+esc(anecdoteImg)+'" alt="Immagine dell\'aneddoto">':'')+status+'<div class="names">'+names+'</div></div>';
 }
 function memGrid(deck,canFlip){
   var h=""; deck.forEach(function(c){
@@ -1159,6 +1198,13 @@ function resolveSongAudioUrl(path){
     var pageBase=new URL("./",window.location.href);
     return new URL(value.replace(/^\/+/,""),pageBase).href;
   } catch(e) { return value; }
+}
+function resolveAneImage(path){
+  var value=String(path||"").trim();
+  if(!value) return "";
+  if(/^(https?:|blob:|data:)/i.test(value)) return value;
+  if(value.indexOf("assets/")===0) return resolveSongAudioUrl(value);
+  return resolveSongAudioUrl("assets/aneddoti/images/"+value.replace(/^\/+/,""));
 }
 function resolveTarotImage(idArcano){
   var id=String(idArcano||"").trim();
@@ -1429,7 +1475,7 @@ function pAne(){
   else if(r.stage==="locked") st='<div class="msg wait">🔒 Risposte bloccate… chi sarà?</div>';
   else { var res=r.results&&r.results[C.team]; st=res&&res.ok?'<div class="msg ok">🎉 GIUSTO! +'+res.p+' punti</div>':'<div class="msg ko">'+(res&&res.c>=0?'❌ Non era lui/lei':'⏱ Nessuna risposta')+' · Era <b>'+esc(C.s.teams[r.correct].name)+'</b> (nessuna penalità)</div>'; }
   var tm=r.stage==="open"?timerHtml("pt",Math.max(0,r.remain-(C.s.paused?0:now()-C.recvAt)),r.limit,C.s.paused):"";
-  return '<div class="scene p-scene'+(r.img?' bg-'+r.img:'')+'"><div class="tline" style="margin:0 0 8px"><span>🕵️ Aneddoto '+(r.idx+1)+'/'+r.n+'</span></div><div class="qbox">'+esc(r.q)+'</div>'+tm+st+'</div><div class="names">'+h+'</div>';
+  return '<div class="scene p-scene"><div class="tline" style="margin:0 0 8px"><span>🕵️ Aneddoto '+(r.idx+1)+'/'+r.n+'</span></div><div class="qbox">'+esc(r.q)+'</div>'+(r.img?'<img class="anecdote-image" src="'+esc(r.img)+'" alt="Immagine dell\'aneddoto">':'')+tm+st+'</div><div class="names">'+h+'</div>';
 }
 function playerTimers(){
   var s=C.s; if(s&&s.phase==="r5"&&s.r5&&s.r5.stage==="running"){var br=$("pbraveTimerb"),bs=$("pbraveTimers"),rem=Math.max(0,s.r5.remain-(s.paused?0:now()-C.recvAt));if(br)br.style.width=(rem/s.r5.limit*100)+"%";if(bs)bs.textContent=Math.ceil(rem/1000)+"s";} if(!s) return; var r=s.phase==="r1"?s.r1:s.phase==="r2"?s.r2:s.phase==="a"?s.a:null;
@@ -1525,8 +1571,15 @@ function readBankFile(input,name){
    out=rows.map(function(x){return {t:String(x.titolo||'').trim(),ar:String(x.artista||'').trim(),file:String(x.file_audio||'').trim()};}).filter(function(x){return x.t;});
    if(!out.length) throw Error('Nessuna canzone valida'); SONGS=out;
   } else if(name==='aneddoti'){
-   out=rows.map(function(x){return {who:String(x.partecipante||'').trim(),txt:String(x.testo_aneddoto||'').trim(),img:String(x.immagine||'').trim()};}).filter(function(x){return x.who&&x.txt;});
-   if(!out.length) throw Error('Nessun aneddoto valido'); ANE=out;
+   out=rows.map(function(x){
+    var who=x.partecipante!=null?x.partecipante:(x.nome_partecipante!=null?x.nome_partecipante:(x.nome!=null?x.nome:(x.player!=null?x.player:x.who)));
+    var text=x.testo_aneddoto!=null?x.testo_aneddoto:(x.aneddoto!=null?x.aneddoto:x.testo);
+    var img=x.immagine!=null?x.immagine:(x.image!=null?x.image:x.img);
+    return {who:String(who==null?'':who).replace(/\s+/g,' ').trim(),txt:String(text==null?'':text).trim(),img:String(img==null?'':img).trim()};
+   }).filter(function(x){return x.who&&x.txt;});
+   if(!out.length) throw Error('Nessun aneddoto valido: controlla le colonne partecipante e testo_aneddoto');
+   var unmatched=Array.from(new Set(out.map(function(x){return x.who;}))).filter(function(who){return !AVAILABLE_PLAYERS.some(function(n){return normalizePersonName(n)===normalizePersonName(who);});});
+   ANE=out;
   }
   if(!S.contentBanks) S.contentBanks={}; S.contentBanks[name]=out; persistSession(); renderHost(); broadcast(); toast('Caricati '+out.length+' elementi: '+name);
  }catch(err){toast('CSV non valido: '+err.message); console.error(err);}};
