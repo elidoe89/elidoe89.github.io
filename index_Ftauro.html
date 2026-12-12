@@ -360,6 +360,9 @@ var PLAYERS = ["Player 1","Player 2","Player 3"];
    Le righe con txt:"" sono slot ancora da compilare: vengono SALTATE finché non scrivi il testo. */
 var ANE = [];
 var AVAILABLE_PLAYERS = PLAYERS.slice();
+var PLAYER_RECORDS = PLAYERS.map(function(name,i){return {playerId:"LEGACY_"+(i+1),name:name};});
+function playerIdForName(name){var key=normalizePersonName(name);var rec=PLAYER_RECORDS.find(function(p){return normalizePersonName(p.name)===key;});return rec?rec.playerId:"";}
+function playerNameForId(id){var key=String(id==null?"":id).trim();var rec=PLAYER_RECORDS.find(function(p){return String(p.playerId)===key;});return rec?rec.name:"";}
 var A_TIME = 25000, A_SHOW = 5000;
 var COLORS = ["#b8323c","#28784a","#a77b27","#315d9b"];
 var L = ["A","B","C","D"];
@@ -691,7 +694,7 @@ function selectedRoster(){ return (S.selectedPlayers||AVAILABLE_PLAYERS).slice()
 function normalizePersonName(value){
   return String(value==null?"":value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("it").replace(/\s+/g," ").trim();
 }
-function anecdoteHasPlayer(name){ var key=normalizePersonName(name); return !!key&&ANE.some(function(e){return normalizePersonName(e.who)===key;}); }
+function anecdoteHasPlayer(name){ var id=playerIdForName(name); return !!id&&ANE.some(function(e){return String(e.playerId||"").trim()===id;}); }
 function setMode(m){
   applyContentBanks(S.contentBanks||{});
   if(!m){ S.mode=null; S.phase="select"; changed(); return; }
@@ -791,7 +794,7 @@ function newQuiz(){ return {idx:0,stage:"open",startAt:now(),deadline:0,stageAt:
 function openQ(r,limit){ r.stage="open"; r.startAt=now(); r.deadline=now()+limit; r.stageAt=now(); r.answers={}; r.results={}; r.life={}; r.winner=-1; }
 function curQuiz(){ return S.phase==="r1"?S.r1 : S.phase==="r2"?S.r2 : S.phase==="a"?S.a : null; }
 function quizLimit(p){ return p==="r1"?R1_TIME:p==="r2"?R2_TIME:A_TIME; }
-function aneIdx(i){ var key=normalizePersonName(ANE[i]&&ANE[i].who); return PLAYERS.findIndex(function(name){return normalizePersonName(name)===key;}); }
+function aneIdx(i){ var id=String(ANE[i]&&ANE[i].playerId||"").trim(); return PLAYERS.findIndex(function(name){return playerIdForName(name)===id;}); }
 function qAnswer(t,m){
   if(S.paused) return;
   var r = curQuiz(); if(!r||r.stage!=="open") return;
@@ -1052,7 +1055,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.8)</span></div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.9)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button>'+(p==="r5"?"":'<button class="hbtn" data-a="skip">⏭</button>'):'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
@@ -1523,6 +1526,7 @@ function parseCSV(text){
 function applyContentBanks(b){
  b=b||{};
  if(Array.isArray(b.players)&&b.players.length){PLAYERS=b.players.slice(0,24);AVAILABLE_PLAYERS=PLAYERS.slice();}
+ if(Array.isArray(b.playerRecords)&&b.playerRecords.length){PLAYER_RECORDS=b.playerRecords.slice(0,24);}
  R1=Array.isArray(b.milionario)?b.milionario:[];
  R2=Array.isArray(b.trash)?b.trash:[];
  PAIRS=Array.isArray(b.memory)?b.memory:[];
@@ -1549,9 +1553,13 @@ function readBankFile(input,name){
  reader.onload=function(){try{
   var rows=parseCSV(String(reader.result||'')), out=[];
   if(name==='players'){
-   out=rows.filter(function(x){return String(x.attivo||'true').toLowerCase()!=='false';}).map(function(x){return clean([x.nome||x.name,x.cognome].filter(Boolean).join(' '),50);}).filter(Boolean);
-   if(!out.length) throw Error('Nessun partecipante valido');
-   PLAYERS=Array.from(new Set(out)).slice(0,24); AVAILABLE_PLAYERS=PLAYERS.slice(); S.selectedPlayers=PLAYERS.slice();
+   var activeRows=rows.filter(function(x){return String(x.attivo||'true').trim().toLowerCase()!=='false';});
+   PLAYER_RECORDS=activeRows.map(function(x){var id=String(x.player_id||x.id||'').trim();var display=clean([x.nome||x.name,x.cognome].map(function(v){return String(v||'').trim();}).filter(Boolean).join(' '),50);return {playerId:id,name:display};}).filter(function(x){return x.playerId&&x.name;}).slice(0,24);
+   if(!PLAYER_RECORDS.length) throw Error('Nessun partecipante valido: servono player_id e nome');
+   if(new Set(PLAYER_RECORDS.map(function(x){return x.playerId;})).size!==PLAYER_RECORDS.length) throw Error('player_id duplicati nel CSV partecipanti');
+   out=PLAYER_RECORDS.map(function(x){return x.name;});
+   if(new Set(out.map(normalizePersonName)).size!==out.length) throw Error('Nomi visualizzati duplicati: assegna nomi/cognomi distinguibili');
+   PLAYERS=out.slice(); AVAILABLE_PLAYERS=PLAYERS.slice(); S.selectedPlayers=PLAYERS.slice();
   } else if(name==='milionario'||name==='trash'){
    out=csvQuestionRows(rows,name); if(!out.length) throw Error('Il CSV non contiene domande');
    if(name==='milionario') R1=out; else R2=out;
@@ -1571,17 +1579,15 @@ function readBankFile(input,name){
    out=rows.map(function(x){return {t:String(x.titolo||'').trim(),ar:String(x.artista||'').trim(),file:String(x.file_audio||'').trim()};}).filter(function(x){return x.t;});
    if(!out.length) throw Error('Nessuna canzone valida'); SONGS=out;
   } else if(name==='aneddoti'){
-   out=rows.map(function(x){
-    var who=x.partecipante!=null?x.partecipante:(x.nome_partecipante!=null?x.nome_partecipante:(x.nome!=null?x.nome:(x.player!=null?x.player:x.who)));
-    var text=x.testo_aneddoto!=null?x.testo_aneddoto:(x.aneddoto!=null?x.aneddoto:x.testo);
-    var img=x.immagine!=null?x.immagine:(x.image!=null?x.image:x.img);
-    return {who:String(who==null?'':who).replace(/\s+/g,' ').trim(),txt:String(text==null?'':text).trim(),img:String(img==null?'':img).trim()};
-   }).filter(function(x){return x.who&&x.txt;});
-   if(!out.length) throw Error('Nessun aneddoto valido: controlla le colonne partecipante e testo_aneddoto');
-   var unmatched=Array.from(new Set(out.map(function(x){return x.who;}))).filter(function(who){return !AVAILABLE_PLAYERS.some(function(n){return normalizePersonName(n)===normalizePersonName(who);});});
-   ANE=out;
+   var knownIds=PLAYER_RECORDS.map(function(p){return String(p.playerId);});
+   out=rows.map(function(x){return {playerId:String(x.player_id||'').trim(),txt:String(x.testo_aneddoto||x.aneddoto||x.testo||'').trim(),img:String(x.immagine||x.image||x.img||'').trim()};}).filter(function(x){return x.playerId&&x.txt;});
+   if(!out.length) throw Error('Nessun aneddoto valido: usa le colonne player_id,testo_aneddoto,immagine');
+   var unknown=Array.from(new Set(out.map(function(x){return x.playerId;}))).filter(function(id){return knownIds.indexOf(id)<0;});
+   if(unknown.length) throw Error('player_id non presenti nel CSV partecipanti: '+unknown.slice(0,5).join(', '));
+   var duplicates=out.map(function(x){return x.playerId;}).filter(function(id,i,a){return a.indexOf(id)!==i;});
+   if(duplicates.length) throw Error('Più aneddoti per lo stesso player_id: '+Array.from(new Set(duplicates)).join(', '));
   }
-  if(!S.contentBanks) S.contentBanks={}; S.contentBanks[name]=out; persistSession(); renderHost(); broadcast(); toast('Caricati '+out.length+' elementi: '+name);
+  if(!S.contentBanks) S.contentBanks={}; S.contentBanks[name]=out; if(name==='players') S.contentBanks.playerRecords=PLAYER_RECORDS.slice(); persistSession(); renderHost(); broadcast(); toast('Caricati '+out.length+' elementi: '+name);
  }catch(err){toast('CSV non valido: '+err.message); console.error(err);}};
  reader.readAsText(file,'UTF-8'); input.value='';
 }
