@@ -317,7 +317,7 @@ table.rank td.tot{font-weight:900;color:var(--gold)}
 .host-decor{position:fixed;z-index:0;top:185px;width:clamp(92px,10vw,160px);height:min(48vh,440px);display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.94}
 .host-decor.left{left:10px}.host-decor.right{right:10px}
 .host-decor img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
-@media(max-width:1450px){.host-decor{display:none}}
+@media(max-width:1450px){.host-decor{opacity:.22;width:clamp(54px,7vw,100px)}}
 @media(max-width:700px){.bank-upload{grid-template-columns:1fr}.anecdote-image{max-height:34vh}}
 </style>
 <style id="christmas-theme">
@@ -363,7 +363,7 @@ var AVAILABLE_PLAYERS = PLAYERS.slice();
 var PLAYER_RECORDS = PLAYERS.map(function(name,i){return {playerId:"LEGACY_"+(i+1),name:name};});
 function playerIdForName(name){var key=normalizePersonName(name);var rec=PLAYER_RECORDS.find(function(p){return normalizePersonName(p.name)===key;});return rec?rec.playerId:"";}
 function playerNameForId(id){var key=String(id==null?"":id).trim();var rec=PLAYER_RECORDS.find(function(p){return String(p.playerId)===key;});return rec?rec.name:"";}
-var A_TIME = 25000, A_SHOW = 5000;
+var A_TIME = 60000, A_SHOW = 5000;
 var COLORS = ["#b8323c","#28784a","#a77b27","#315d9b"];
 var L = ["A","B","C","D"];
 var R1_TIME = 30000, R2_TIME = 20000, LOCK_MS = 2000, R1_SHOW = 6000, R2_SHOW = 5000, R4_REVIEW = 12000, R4_SHOW = 5000, MISS_MS = 1500, OFFLINE_MS = 9000;
@@ -695,6 +695,11 @@ function normalizePersonName(value){
   return String(value==null?"":value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("it").replace(/\s+/g," ").trim();
 }
 function anecdoteHasPlayer(name){ var id=playerIdForName(name); return !!id&&ANE.some(function(e){return String(e.playerId||"").trim()===id;}); }
+function anecdoteOptions(){
+  var seen={}, out=[];
+  ANE.forEach(function(e){var id=String(e.playerId||"").trim(),name=playerNameForId(id);if(id&&name&&!seen[id]){seen[id]=true;out.push({playerId:id,name:name});}});
+  return out;
+}
 function setMode(m){
   applyContentBanks(S.contentBanks||{});
   if(!m){ S.mode=null; S.phase="select"; changed(); return; }
@@ -702,14 +707,9 @@ function setMode(m){
   var count=Math.max(2,Math.min(4,parseInt(S.teamCount,10)||4));
   S.participants=[];
   if(m==="ane"){
-    var selectedBefore=roster.slice();
-    roster=roster.filter(function(name){return anecdoteHasPlayer(name);});
-    if(roster.length<2){
-      var missing=selectedBefore.filter(function(name){return !anecdoteHasPlayer(name);});
-      toast("Aneddoti: trovati "+roster.length+" partecipanti con almeno una storia; ne servono 2. Da verificare nel CSV: "+(missing.slice(0,4).join(", ")||"nomi partecipanti"));
-      S.mode=null;S.phase="select";return;
-    }
-    PLAYERS=roster.slice();
+    var options=anecdoteOptions();
+    if(options.length<2){toast("Aneddoti: servono almeno due player_id distinti associati ad aneddoti.");S.mode=null;S.phase="select";return;}
+    PLAYERS=options.map(function(x){return x.name;});
     S.teams=roster.map(function(name,i){return {name:name,color:COLORS[i%COLORS.length],members:[name],life:{fifty:false,audience:false,phone:false}};});
     roster.forEach(function(name,i){S.participants.push({name:name,team:i,cid:null});});
   } else {
@@ -794,7 +794,7 @@ function newQuiz(){ return {idx:0,stage:"open",startAt:now(),deadline:0,stageAt:
 function openQ(r,limit){ r.stage="open"; r.startAt=now(); r.deadline=now()+limit; r.stageAt=now(); r.answers={}; r.results={}; r.life={}; r.winner=-1; }
 function curQuiz(){ return S.phase==="r1"?S.r1 : S.phase==="r2"?S.r2 : S.phase==="a"?S.a : null; }
 function quizLimit(p){ return p==="r1"?R1_TIME:p==="r2"?R2_TIME:A_TIME; }
-function aneIdx(i){ var id=String(ANE[i]&&ANE[i].playerId||"").trim(); return PLAYERS.findIndex(function(name){return playerIdForName(name)===id;}); }
+function aneIdx(i){ var id=String(ANE[i]&&ANE[i].playerId||"").trim(); return anecdoteOptions().findIndex(function(p){return p.playerId===id;}); }
 function qAnswer(t,m){
   if(S.paused) return;
   var r = curQuiz(); if(!r||r.stage!=="open") return;
@@ -968,7 +968,7 @@ function go(phase){
   if(phase==="r3"){ S.r3={deck:shuffle(buildDeck()),flipped:[],matched:{},turn:0,busy:false,msg:null,found:0,done:false,miss:[],missAt:0,doneAt:0}; }
   if(phase==="r4"){ S.r4={idx:0}; openSong(); }
   if(phase==="r5"){ openBrave(); }
-  if(phase==="a"){ S.a=newQuiz(); openQ(S.a,A_TIME); }
+  if(phase==="a"){ S.a=newQuiz(); openQ(S.a,60000); }
   if(phase==="podium"){ S.showTable=false; Sound.fanfare(); confetti(); }
   changed(); try{ window.scrollTo(0,0); }catch(e){}
 }
@@ -1012,7 +1012,7 @@ function pub(){
   if(S.phase==="r2") o.r2=quizPub(S.r2,R2,R2_TIME);
   if(S.phase==="a"&&S.a){ var ra=S.a, rv=ra.stage==="reveal";
     o.a={idx:ra.idx,n:ANE.length,stage:ra.stage,q:ANE[ra.idx].txt,img:resolveAneImage(ANE[ra.idx].img),remain:ra.stage==="open"?Math.max(0,ra.deadline-(S.paused?S.pausedAt:now())):0,limit:A_TIME,
-      answered:Object.keys(ra.answers).map(Number),correct:rv?aneIdx(ra.idx):-1,results:rv?ra.results:null}; }
+      answered:Object.keys(ra.answers).map(Number),options:anecdoteOptions(),correct:rv?aneIdx(ra.idx):-1,results:rv?ra.results:null}; }
   if(S.phase==="r3"){ var r=S.r3; o.r3={turn:r.turn,found:r.found,n:PAIRS.length,done:r.done,msg:r.msg,busy:r.busy,
       deck:r.deck.map(function(c){ var up=!!r.matched[c.cardId]||r.flipped.indexOf(c.cardId)>=0; return {cardId:c.cardId,up:up,matched:!!r.matched[c.cardId],miss:r.miss.indexOf(c.cardId)>=0,label:up?c.label:""}; })}; }
   if(S.phase==="r5") o.r5=bravePublic();
@@ -1055,7 +1055,7 @@ function hostHeader(){
   });
   S.flash=-1;
   var inGame=p!=="lobby"&&p!=="select"&&p!=="podium"&&!/intro$/.test(p);
-  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.2.9)</span></div><div class="rlabel">'+esc(label)+'</div>'+
+  return '<header><div class="hdr-top"><div class="brand">🎄 <b>CHRISTMAS PARTY</b> <span class="version">(v1.3.1)</span></div><div class="rlabel">'+esc(label)+'</div>'+
     (inGame?'<button class="hbtn'+(S.paused?" on":"")+'" data-a="pause">'+(S.paused?"▶ RIPRENDI":"⏸ PAUSA")+'</button>'+(p==="r5"?"":'<button class="hbtn" data-a="skip">⏭</button>'):'')+
     (S.mode?'<button class="hbtn" data-a="jumpmenu">🧭 VAI A</button>':'')+
     '<button class="hbtn" data-a="qr">📱 QR</button>'+(ROLE==="owner"?'<button class="hbtn" data-a="backup">💾 BACKUP</button>':'')+
@@ -1163,8 +1163,8 @@ function hQuiz(){
   return isR1?'<div class="r1"><ol class="ladder">'+ladder+'</ol>'+main+'</div>':'<div class="panel scene'+(Q.img?' bg-'+Q.img:'')+'">'+main+'</div>';
 }
 function hAne(){
-  var r=S.a, ok=aneIdx(r.idx), rev=r.stage==="reveal";
-  var names=""; PLAYERS.forEach(function(nm,i){
+  var r=S.a, options=anecdoteOptions(), ok=aneIdx(r.idx), rev=r.stage==="reveal";
+  var names=""; options.forEach(function(option,i){ var nm=option.name;
     var cls="ans"+(rev&&i===ok?" correct":""), cnt=0;
     if(r.stage!=="open") for(var t in r.answers) if(r.answers[t].c===i) cnt++;
     names+='<div class="'+cls+'"><span>'+esc(nm)+'</span>'+(cnt?'<span class="who" style="font-weight:900">×'+cnt+'</span>':'')+'</div>';
@@ -1173,9 +1173,9 @@ function hAne(){
   if(r.stage==="open") status=timerHtml("ht",Math.max(0,r.deadline-(S.paused?S.pausedAt:now())),A_TIME,S.paused)+'<div class="msg info">Risposte ricevute: '+Object.keys(r.answers).length+' / '+onlineTeams().length+' online</div>';
   else if(r.stage==="locked") status='<div class="msg wait">🔒 Risposte bloccate… chi sarà?</div>';
   else { var okN=0; for(var k in r.results) if(r.results[k].ok) okN++;
-    status='<div class="msg ok">👉 Era <b>'+esc(PLAYERS[ok])+'</b> · '+okN+' risposte corrette</div><div class="ctrl"><span class="sub">'+(S.paused?"In pausa":"Avanzamento automatico…")+'</span><button class="btn btn-gold btn-sm" data-a="skip">'+(r.idx>=ANE.length-1?"🏆 CLASSIFICA":"AVANTI ▶")+'</button></div>'; }
+    status='<div class="msg ok">👉 Era <b>'+esc(options[ok]?options[ok].name:playerNameForId(ANE[r.idx].playerId))+'</b> · '+okN+' risposte corrette</div><div class="ctrl"><span class="sub">'+(S.paused?"In pausa":"Avanzamento automatico…")+'</span><button class="btn btn-gold btn-sm" data-a="skip">'+(r.idx>=ANE.length-1?"🏆 CLASSIFICA":"AVANTI ▶")+'</button></div>'; }
   var rawImg=String(ANE[r.idx].img||"").trim(), bgClass=/^t[1-3]$/.test(rawImg)?' bg-'+rawImg:'', anecdoteImg=resolveAneImage(rawImg);
-  return '<div class="panel scene'+bgClass+'"><div class="tline" style="margin:0 0 10px"><span>🕵️ Aneddoto '+(r.idx+1)+'/'+ANE.length+' · fino a 100 pt</span></div><div class="qbox">'+esc(ANE[r.idx].txt)+'</div>'+(anecdoteImg?'<img class="anecdote-image" src="'+esc(anecdoteImg)+'" alt="Immagine dell\'aneddoto">':'')+status+'<div class="names">'+names+'</div></div>';
+  return '<div class="panel scene'+bgClass+'"><div class="tline" style="margin:0 0 10px"><span>🕵️ Aneddoto '+(r.idx+1)+'/'+ANE.length+' · fino a 100 pt</span></div><div class="qbox">'+esc(ANE[r.idx].txt)+'</div>'+(anecdoteImg?'<img class="anecdote-image" src="'+esc(anecdoteImg)+'" alt="Immagine dell\'aneddoto">':'')+status+'<div class="names">'+names+'</div><div class="ctrl"><button class="btn btn-ghost btn-sm" data-a="anestop">⏹ TERMINA GIOCO</button></div></div>';
 }
 function memGrid(deck,canFlip){
   var h=""; deck.forEach(function(c){
@@ -1193,21 +1193,26 @@ function hMemory(){
 // Esempio: "assets/audio/brano01.mp3" diventa automaticamente
 // "https://elidoe89.github.io/assets/audio/brano01.mp3" quando il gioco è su GitHub Pages.
 function resolveSongAudioUrl(path){
-  var value=String(path||"").trim();
+  var value=String(path||"").trim().replace(/\\/g,"/").replace(/^\.\//,"");
   if(!value) return "";
-  // Gli URL assoluti (https://, http://, blob:, data:) restano invariati.
   if(/^(https?:|blob:|data:)/i.test(value)) return value;
-  try {
-    var pageBase=new URL("./",window.location.href);
-    return new URL(value.replace(/^\/+/,""),pageBase).href;
-  } catch(e) { return value; }
+  try { return new URL(value.replace(/^\/+/, ""),new URL("./",window.location.href)).href; }
+  catch(e) { return value; }
 }
 function resolveAneImage(path){
-  var value=String(path||"").trim();
+  // Stessa risoluzione relativa usata da Sarabanda e Only the Brave:
+  // i percorsi locali sono relativi alla cartella di index.html e quindi
+  // mantengono il prefisso del repository quando il gioco gira su GitHub Pages.
+  // Il CSV può indicare il solo nome file oppure un percorso già completo.
+  var value=String(path||"").trim().replace(/\\/g,"/").replace(/^\.\//,"");
   if(!value) return "";
   if(/^(https?:|blob:|data:)/i.test(value)) return value;
+  value=value.replace(/^\/+/, "");
+  if(!/\.(?:jpe?g|png|gif|webp|avif)$/i.test(value)) value += ".jpg";
   if(value.indexOf("assets/")===0) return resolveSongAudioUrl(value);
-  return resolveSongAudioUrl("assets/aneddoti/images/"+value.replace(/^\/+/,""));
+  if(value.indexOf("aneddoti/images/")===0) return resolveSongAudioUrl("assets/"+value);
+  if(value.indexOf("images/")===0) return resolveSongAudioUrl("assets/aneddoti/"+value);
+  return resolveSongAudioUrl("assets/aneddoti/images/"+value);
 }
 function resolveTarotImage(idArcano){
   var id=String(idArcano||"").trim();
@@ -1304,6 +1309,8 @@ function hostClick(a,el){
     case "round": var rn=parseInt(el.getAttribute("data-n"),10); if(rn===5&&S.phase==="aintro") go("a"); else if(rn===6&&S.phase==="r5intro") go("r5"); else if(S.phase==="r"+rn+"intro") go("r"+rn); break;
     case "pause": togglePause(); break;
     case "skip": skip(); break;
+     case "anestop": showModal('<h3>Terminare Aneddoti?</h3><p>La partita verrà chiusa e tornerai alla schermata di gestione.</p><div class="ctrl"><button class="btn btn-ghost" data-a="mclose">ANNULLA</button><button class="btn btn-gold" data-a="anestopyes">TERMINA GIOCO</button></div>'); break;
+     case "anestopyes": hideModal(); S.mode=null; S.phase="select"; S.started=false; S.a=null; S.participants=[]; S.teams=newTeams(4); S.ledger={}; changed(); break;
     case "flip": r3Flip(el.getAttribute("data-card")); break;
     case "tog": if(S.phase==="r4"&&S.r4.stage==="review"){ var t=parseInt(el.getAttribute("data-t"),10), x=S.r4.answers[t]; if(x){ x.ok=!x.ok; S.r4.stageAt=now(); changed(); } } break;
     case "showtitle": S.hideTitle=!S.hideTitle; renderHost(); break;
@@ -1347,6 +1354,7 @@ document.addEventListener("input",function(e){
 /* =====================================================================
    PARTECIPANTE (telefono)
    ===================================================================== */
+var playerGifIndex=0;
 var C = {room:"",cid:"p"+rid(10),team:-1,playerName:"",s:null,recvAt:0,net:"wait",mine:{},sent:{},showTable:false,registrationError:"",registered:false};
 try{ C.cid=localStorage.getItem("christmas_party_cid")||C.cid; localStorage.setItem("christmas_party_cid",C.cid); C.playerName=localStorage.getItem("christmas_party_player")||""; }catch(e){}
 function playerInit(){
@@ -1354,7 +1362,13 @@ function playerInit(){
   Net.onOpen=function(){ Net.toHost({type:"hello"}); if(C.playerName) Net.toHost({type:"register",name:C.playerName}); };
   Net.join(C.room,C.cid,onHostMsg,function(st){ C.net=st; renderPlayer(); });
   if(Net.mode==="local") setTimeout(function(){ Net.toHost({type:"hello"}); if(C.playerName) Net.toHost({type:"register",name:C.playerName}); },150);
-  setInterval(function(){ Net.toHost({type:"ping"}); if(C.recvAt&&now()-C.recvAt>8000&&C.net==="ok"){ C.net="wait"; renderPlayer(); if(Net.mode==="peer") Net.later(); } },3000);
+  playerGifIndex=Math.floor(Math.random()*40);
+   setInterval(function(){
+     playerGifIndex=(playerGifIndex+1)%40;
+     var src=resolveSongAudioUrl("assets/gifs/natale_"+String(playerGifIndex+1).padStart(2,"0")+".gif");
+     ["playerGifLeft","playerGifRight"].forEach(function(id){var im=$(id);if(im)im.src=src;});
+   },20000);
+   setInterval(function(){ Net.toHost({type:"ping"}); if(C.recvAt&&now()-C.recvAt>8000&&C.net==="ok"){ C.net="wait"; renderPlayer(); if(Net.mode==="peer") Net.later(); } },3000);
   setInterval(updateTimers,250);
   renderPlayer();
 }
@@ -1406,7 +1420,8 @@ function renderPlayer(){
   else if(s.phase==="r5") body=pBrave();
   else if(s.phase==="podium") body=podiumHtml(s.standings||[],C.showTable,false,s.mode==="ane");
   if(s&&s.paused&&s.phase!=="lobby") body='<div class="msg wait" style="margin:8px">⏸ Gioco in pausa</div>'+body;
-  paint($("root"),pTop()+(fit?body:'<div class="p-main">'+body+'</div>'));
+  paint($("root"),pTop()+'<div class="host-decor left"><img id="playerGifLeft" alt="Decorazione natalizia"></div><div class="host-decor right"><img id="playerGifRight" alt="Decorazione natalizia"></div>'+(fit?body:'<div class="p-main">'+body+'</div>'));
+  if(playerGifIndex>=0){var ps=resolveSongAudioUrl("assets/gifs/natale_"+String(playerGifIndex+1).padStart(2,"0")+".gif");["playerGifLeft","playerGifRight"].forEach(function(id){var im=$(id);if(im){im.onerror=function(){this.style.visibility="hidden";};im.onload=function(){this.style.visibility="visible";};if(im.getAttribute("src")!==ps)im.src=ps;}});}
 }
 function pPick(){
   var h="", names=(C.s.participants||[]).map(function(p){return p.name;});
@@ -1469,14 +1484,14 @@ function pAne(){
   var r=C.s.a; if(!r) return ""; var key="a:"+r.idx, my=C.mine[key];
   if(my===undefined && r.answered.indexOf(C.team)>=0) my=-2;
   var can=r.stage==="open"&&my===undefined&&!C.s.paused, h="";
-  C.s.teams.forEach(function(t,i){
+  (r.options||[]).forEach(function(option,i){
     var cls="ans"; if(r.stage==="reveal"){ if(i===r.correct) cls+=" correct"; else if(i===my) cls+=" wrong"; } else if(i===my) cls+=" sel";
-    h+='<button class="'+cls+'" data-a="ans" data-i="'+i+'"'+(can?"":" disabled")+'><span>'+esc(t.name)+'</span></button>';
+    h+='<button class="'+cls+'" data-a="ans" data-i="'+i+'"'+(can?"":" disabled")+'><span>'+esc(option.name)+'</span></button>';
   });
   var st="";
   if(r.stage==="open") st=my===undefined?'<div class="msg info">Chi è il protagonista? Più sei veloce, più punti!</div>':'<div class="msg wait">✅ Risposta inviata! ('+r.answered.length+' risposte)</div>';
   else if(r.stage==="locked") st='<div class="msg wait">🔒 Risposte bloccate… chi sarà?</div>';
-  else { var res=r.results&&r.results[C.team]; st=res&&res.ok?'<div class="msg ok">🎉 GIUSTO! +'+res.p+' punti</div>':'<div class="msg ko">'+(res&&res.c>=0?'❌ Non era lui/lei':'⏱ Nessuna risposta')+' · Era <b>'+esc(C.s.teams[r.correct].name)+'</b> (nessuna penalità)</div>'; }
+  else { var res=r.results&&r.results[C.team]; st=res&&res.ok?'<div class="msg ok">🎉 GIUSTO! +'+res.p+' punti</div>':'<div class="msg ko">'+(res&&res.c>=0?'❌ Non era lui/lei':'⏱ Nessuna risposta')+' · Era <b>'+esc((r.options||[])[r.correct]?(r.options||[])[r.correct].name:"—")+'</b> (nessuna penalità)</div>'; }
   var tm=r.stage==="open"?timerHtml("pt",Math.max(0,r.remain-(C.s.paused?0:now()-C.recvAt)),r.limit,C.s.paused):"";
   return '<div class="scene p-scene"><div class="tline" style="margin:0 0 8px"><span>🕵️ Aneddoto '+(r.idx+1)+'/'+r.n+'</span></div><div class="qbox">'+esc(r.q)+'</div>'+(r.img?'<img class="anecdote-image" src="'+esc(r.img)+'" alt="Immagine dell\'aneddoto">':'')+tm+st+'</div><div class="names">'+h+'</div>';
 }
